@@ -1,0 +1,10 @@
+[extend]
+useDefault = true
+
+# made-up values of a test
+[[allowlists]]
+description = "made-up values of a test"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^engine/tests/test_result\.py$''']
+regexes = ['''^0123456789ab$''', '''^ba9876543210$''']
