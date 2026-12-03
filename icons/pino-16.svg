@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="16" height="16">
+  <!-- pino at 16 px: the tile of pino.svg, and on it the chip drawn on whole pixels, four of the tile's units to one:
+       the pin-1 dot is one pixel. One file for both themes. -->
+  <rect x="2" y="2" width="60" height="60" rx="13" fill="#17663A"/>
+  <g transform="scale(4)">
+    <path d="M5 1h6v14h-6zM6 2h1v1h-1z" fill-rule="evenodd" fill="#FFFFFF"/>
+    <rect x="2" y="3" width="3" height="1" fill="#0B2A18"/>
+    <rect x="2" y="6" width="3" height="1" fill="#FFFFFF"/>
+    <rect x="2" y="9" width="3" height="1" fill="#FFFFFF"/>
+    <rect x="2" y="12" width="3" height="1" fill="#FFFFFF"/>
+    <rect x="11" y="3" width="3" height="1" fill="#FFFFFF"/>
+    <rect x="11" y="6" width="3" height="1" fill="#FFFFFF"/>
+    <rect x="11" y="9" width="3" height="1" fill="#FFFFFF"/>
+    <rect x="11" y="12" width="3" height="1" fill="#FFFFFF"/>
+  </g>
+</svg>

@@ -1,0 +1,27 @@
+{
+  "id": "pino",
+  "name": "pino",
+  "version": "1.0.0",
+  "sdk": "^1.0.0",
+  "description": "Circuit boards, written in Python and built with KiCad on this computer",
+  "icon": {
+    "light": "icons/pino.svg",
+    "small": { "light": "icons/pino-16.svg" }
+  },
+  "items": [{ "kind": "board", "name": "Board" }],
+  "dependsOn": [],
+  "main": "dist/main.js",
+  "ui": "dist/ui.js",
+  "views": [
+    { "id": "schematic", "kind": "board", "name": "Schematic" },
+    { "id": "board", "kind": "board", "name": "Board" }
+  ],
+  "panels": [
+    { "id": "layers", "kind": "board", "name": "Layers" },
+    { "id": "checks", "kind": "board", "name": "Checks" },
+    { "id": "net", "kind": "board", "name": "Net" },
+    { "id": "routing", "kind": "board", "name": "Routing" }
+  ],
+  "skill": "skill",
+  "agents": "agents"
+}

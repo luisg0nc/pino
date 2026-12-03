@@ -1,0 +1,129 @@
+/* pino's one page, in the look the standalone app's site had. */
+@font-face { font-family: 'Instrument Sans'; font-weight: 400; font-display: swap; src: url(fonts/instrument-sans-400.woff2) format('woff2'); }
+@font-face { font-family: 'Instrument Sans'; font-weight: 500; font-display: swap; src: url(fonts/instrument-sans-500.woff2) format('woff2'); }
+@font-face { font-family: 'Instrument Sans'; font-weight: 600; font-display: swap; src: url(fonts/instrument-sans-600.woff2) format('woff2'); }
+@font-face { font-family: 'Martian Mono'; font-weight: 400; font-display: swap; src: url(fonts/martian-mono-400.woff2) format('woff2'); }
+
+:root {
+  --surface: #F1EFEA; --panel: #FAF9F6; --ink: #20242B; --muted: #62666D; --hairline: #DAD6CE;
+  --accent: #17663A; --dye: #17663A; --scribe: #7DB892; --on-dye: #F1F8F3; --on-dye-muted: #C4E0CC;
+  --font-ui: 'Instrument Sans', system-ui, sans-serif;
+  --font-mono: 'Martian Mono', ui-monospace, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #1A1C1F; --panel: #222529; --ink: #E9E7E2; --muted: #9EA3AA; --hairline: #33373C;
+    --accent: #5CC489; --dye: #123D25; --scribe: #4C9A6A; --on-dye: #E6F4EA; --on-dye-muted: #A8D4B5;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+  background: var(--surface); color: var(--ink); font: 400 17px/1.55 var(--font-ui);
+}
+img, svg { max-width: 100%; display: block; }
+a { color: var(--accent); text-underline-offset: 0.18em; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+h1, h2 { font-weight: 600; line-height: 1.15; margin: 0; }
+code { font-family: var(--font-mono); font-size: 0.88em; overflow-wrap: anywhere; }
+
+.skip { position: absolute; left: 16px; top: -48px; background: var(--panel); padding: 8px 12px; z-index: 2; }
+.skip:focus { top: 8px; }
+
+.top, .hero, .old, .foot { padding-inline: max(16px, calc((100vw - 1160px) / 2)); }
+
+/* The head of the page is on the dye: solder mask with a faint millimetre grid scribed on it. */
+.top, .hero { background-color: var(--dye); color: var(--on-dye); }
+.top { padding-block: 20px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--on-dye); text-decoration: none; font-weight: 600; font-size: 20px; }
+.hero { position: relative; isolation: isolate; padding-top: clamp(20px, 5vw, 56px); padding-bottom: clamp(32px, 6vw, 72px); }
+.hero::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background-image: linear-gradient(to right, var(--scribe) 1px, transparent 1px), linear-gradient(to bottom, var(--scribe) 1px, transparent 1px);
+  background-size: 40px 40px; background-position: center top; opacity: .28;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 80%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 30%, #000 80%, transparent);
+}
+.top a:focus-visible, .hero a:focus-visible { outline-color: var(--on-dye); }
+.hero h1 { font-size: clamp(36px, 5.6vw, 64px); letter-spacing: -0.025em; max-width: 18ch; text-wrap: balance; }
+.lede { font-size: clamp(18px, 1.8vw, 21px); margin: 22px 0 0; max-width: 54ch; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 0; }
+.button {
+  display: inline-block; padding: 14px 24px; border-radius: 6px; border: 2px solid var(--on-dye);
+  color: var(--on-dye); text-decoration: none; font-weight: 500; font-size: 18px; transition: border-color 160ms, transform 160ms;
+}
+.button:hover { border-color: var(--on-dye-muted); transform: translateY(-1px); }
+.button.primary { background: var(--on-dye); color: var(--dye); }
+
+/* The scene (`mascot.js`). What is drawn with no animation is the still: the mascot under the box, on its way. */
+.scene { margin: clamp(24px, 5vw, 56px) 0 0; min-height: 90px; }
+.scene svg { width: 100%; height: auto; overflow: hidden; }
+.scene .scene-still { width: 96px; height: 96px; }
+.cc-floor { fill: var(--scribe); }
+/* The creature keeps the mark's own colour. Its eyes are holes, as in the mark. */
+.cc-critter rect { fill: #D97757; }
+.cc-critter rect.cc-eye { fill: var(--dye); }
+.cc-word { fill: var(--on-dye); font: 600 210px var(--font-ui); }
+.box-handle, .box-latch { fill: var(--on-dye-muted); }
+.box-lid { fill: var(--scribe); }
+.box-body { fill: #16191D; }
+.thing-table { fill: var(--on-dye-muted); }
+.thing-steel { fill: var(--scribe); }
+.thing-pale { fill: var(--on-dye-muted); }
+.thing-lens { fill: var(--on-dye); }
+
+.cc-walker { transform: translateX(560px); }
+.cc-box { transform: translate(-80px, -400px); }
+
+/* One turn, 11 s: it walks in, bends, lifts the box over its head and walks off with it. */
+.moving .cc-walker { animation: cc-walk 11s linear infinite; }
+.moving .cc-box { animation: cc-carry 11s linear infinite; }
+.moving .cc-squat { animation: cc-bend 11s ease-in-out infinite; }
+.moving .cc-legs-a { animation: cc-step-a 11s step-end infinite; }
+.moving .cc-legs-b { animation: cc-step-b 11s step-end infinite; }
+.moving .cc-body { animation: cc-breathe 2.2s ease-in-out infinite; }
+.moving .cc-eye { transform-box: fill-box; transform-origin: center; animation: cc-blink 4.2s infinite; }
+.moving:not(.on-screen) * { animation-play-state: paused !important; }
+
+@keyframes cc-walk { 0% { transform: translateX(-680px); } 24%, 54% { transform: translateX(100px); } 90%, 100% { transform: translateX(2480px); } }
+/* The box follows the walker once it is up: 540 px behind where the walker's offset puts it. */
+@keyframes cc-carry {
+  0% { transform: translate(0, 0); opacity: 0; }
+  4%, 30% { transform: translate(0, 0); opacity: 1; }
+  40% { transform: translate(0, -420px); }
+  48%, 54% { transform: translate(-540px, -400px); }
+  90% { transform: translate(1840px, -400px); opacity: 1; }
+  91%, 100% { transform: translate(1840px, -400px); opacity: 0; }
+}
+@keyframes cc-bend { 0%, 24% { transform: translateY(0); } 30% { transform: translateY(26px); } 40% { transform: translateY(-8px); } 48% { transform: translateY(18px); } 54%, 100% { transform: translateY(0); } }
+@keyframes cc-step-a {
+  0%, 6%, 12%, 18%, 60%, 66%, 72%, 78%, 84% { transform: translateY(-30px); }
+  3%, 9%, 15%, 21%, 24%, 57%, 63%, 69%, 75%, 81%, 87% { transform: translateY(0); }
+}
+@keyframes cc-step-b {
+  0%, 24%, 57%, 63%, 69%, 75%, 81%, 90% { transform: translateY(0); }
+  3%, 9%, 15%, 21%, 54%, 60%, 66%, 72%, 78%, 84% { transform: translateY(-30px); }
+  6%, 12%, 18%, 87% { transform: translateY(0); }
+}
+@keyframes cc-breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(10px); } }
+@keyframes cc-blink { 0%, 91%, 97%, 100% { transform: scaleY(1); } 94% { transform: scaleY(0.15); } }
+
+.old { padding-block: clamp(40px, 7vw, 80px); flex: 1; }
+.old h2 { font-size: clamp(24px, 3vw, 30px); letter-spacing: -0.01em; }
+.old p { margin: 14px 0 0; max-width: 66ch; }
+
+.foot { padding-block: 28px 44px; border-top: 1px solid var(--hairline); color: var(--muted); font-size: 15px; }
+.foot p { margin: 0 0 8px; max-width: 80ch; }
+
+@media (max-width: 480px) {
+  body { font-size: 16px; }
+  .actions .button { width: 100%; text-align: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
