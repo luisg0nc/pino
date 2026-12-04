@@ -169,6 +169,14 @@ uv sync --frozen --no-install-project --project engine
 node test/real-build.mjs
 ```
 
+That check routes nothing. This one installs the router into an empty folder, as "Install the router" does, and runs
+the engine's tests that route a real board. It needs KiCad 10, git and the network:
+
+```sh
+uv sync --frozen --project engine
+bash test/real-route.sh <an empty folder outside the checkout>
+```
+
 To try a change in MOLDA, pack it and add the archive as a file. Give it a higher version in `toolkit.json` than the
 one MOLDA has, or MOLDA won't switch to it. [Writing a toolkit](https://github.com/luisg0nc/molda/blob/main/docs/toolkits.md)
 is the guide to the contract between a toolkit and MOLDA.

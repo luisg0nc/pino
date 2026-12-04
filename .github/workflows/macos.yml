@@ -1,8 +1,8 @@
 name: macOS
 
-# The unit tests, the engine's tests and the check against the real engine and KiCad, on an Apple silicon Mac. It is
-# apart from CI: its job is no required check, so a Mac never blocks a pull request. It runs when asked by hand and on a
-# pull request into main. The runner is named by its version. No job needs a secret.
+# The unit tests, the engine's tests, the check against the real engine and KiCad, and the router installed and routing,
+# on an Apple silicon Mac. It is apart from CI: its job is no required check, so a Mac never blocks a pull request. It
+# runs when asked by hand and on a pull request into main. The runner is named by its version. No job needs a secret.
 
 on:
   workflow_dispatch:
@@ -68,3 +68,13 @@ jobs:
           mkdir -p "$TMPDIR"
           uv sync --frozen --no-install-project --project engine
           node test/real-build.mjs
+      # The router as a person gets it: installed as "Install the router" does, its core loaded as downloaded, and the
+      # tests that route a real board with it and KiCad run. The router's cache has a space in its name too.
+      - name: The router, installed, loaded and routing a real board
+        if: ${{ !cancelled() }}
+        run: |
+          export TMPDIR="$RUNNER_TEMP/with a space/tmp"
+          export UV_PROJECT_ENVIRONMENT="$RUNNER_TEMP/with a space/env"
+          mkdir -p "$TMPDIR"
+          uv sync --frozen --no-install-project --project engine
+          bash test/real-route.sh "$RUNNER_TEMP/with a space/cache"
