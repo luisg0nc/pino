@@ -1,7 +1,7 @@
 {
   "name": "molda-toolkit-pino",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "license": "Apache-2.0",
   "description": "pino for MOLDA: circuit boards written in Python and built with KiCad",
   "type": "module",
