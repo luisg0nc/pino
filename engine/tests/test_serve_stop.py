@@ -12,20 +12,10 @@ import time
 import pytest
 
 from helpers import SMALL_BOARD_PY
+from processes import alive, command_line
 from workspace import request
 
-pytestmark = pytest.mark.skipif(not os.path.isdir("/proc/self"), reason="looks processes up in /proc")
-
 GRACE = 2.0  # what MOLDA gives an engine between the signal and the kill (host/src/main/toolkits/engine.ts)
-
-
-def alive(pid: int) -> bool:
-    """Whether the process still runs: one that has ended and waits to be reaped does not."""
-    try:
-        with open(f"/proc/{pid}/stat", encoding="utf-8") as f:
-            return f.read().rsplit(")", 1)[1].split()[0] != "Z"
-    except (FileNotFoundError, ProcessLookupError):
-        return False
 
 
 def wait_for(what, timeout: float = 30.0):
@@ -122,10 +112,9 @@ def pid_running(pidfile, script: str):
     def read():
         try:
             pid = int(pidfile.read_text())
-            with open(f"/proc/{pid}/cmdline", encoding="utf-8") as f:
-                return pid if script in f.read() else None
         except (OSError, ValueError):
             return None
+        return pid if script in command_line(pid) else None
 
     return wait_for(read)
 

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import platform
 import shlex
 import shutil
 import signal
@@ -27,6 +28,8 @@ from .coords import ORIGIN
 from .libraries import Libraries
 
 OUTPUT_TAIL = 2000
+# Inside KiCad 10's app on macOS, for a person who has no link to it on PATH.
+MAC_KICAD_CLI = "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
 
 
 class NoKicadHome(RuntimeError):
@@ -90,7 +93,8 @@ class KicadCli:
 
     @staticmethod
     def find(env: Mapping[str, str] = os.environ) -> list[str] | None:
-        """PINO_KICAD_CLI when set (it wins, even when it does not resolve), else kicad-cli on PATH."""
+        """PINO_KICAD_CLI when set (it wins, even when it does not resolve), else kicad-cli on PATH, else on macOS the
+        one inside KiCad.app."""
         explicit = env.get("PINO_KICAD_CLI")
         if explicit:
             words = shlex.split(explicit)
@@ -101,6 +105,8 @@ class KicadCli:
                 return words
             return None
         found = shutil.which("kicad-cli", path=env.get("PATH"))
+        if not found and platform.system() == "Darwin":
+            found = shutil.which(MAC_KICAD_CLI)
         return [found] if found else None
 
     def ascii_home(self) -> Path:

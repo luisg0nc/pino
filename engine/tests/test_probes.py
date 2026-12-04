@@ -14,10 +14,9 @@ from pathlib import Path
 import pytest
 
 from pino_kernel import cli
-from test_serve_stop import GRACE, alive, left_behind, pid_in  # noqa: F401 - left_behind is a fixture
+from processes import alive
+from test_serve_stop import GRACE, left_behind, pid_in  # noqa: F401 - left_behind is a fixture
 from workspace import cache_dir
-
-pytestmark = pytest.mark.skipif(not os.path.isdir("/proc/self"), reason="looks processes up in /proc")
 
 HANG = """import os, time
 with open(os.environ["HANG_PIDFILE"], "w") as f:

@@ -1,12 +1,18 @@
-# What KiCadRoutingTools needs, for Python 3.12 on Linux x86_64 (the one machine it has a prebuilt core for): the
-# wheels of these versions on PyPI, glibc's and musl's, by their sha256. These three are all of it: scipy and shapely
-# need only numpy. The install takes no package that is not listed here, and no file whose hash is not.
+# What KiCadRoutingTools needs, for Python 3.12 on the machines it has a prebuilt core pinned for: the wheels of these
+# versions on PyPI for Linux x86_64 (glibc's and musl's) and for macOS arm64 (one for each least macOS version), by
+# their sha256, as https://pypi.org/pypi/<package>/<version>/json says them. These three are all of it: scipy and
+# shapely need only numpy. The install takes no package that is not listed here, and no file whose hash is not.
 numpy==2.5.5 \
     --hash=sha256:704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507 \
-    --hash=sha256:7fb87c4bcc73850ef433a0c42f096b010d3d3d284e9d00028bb030b43df3d078
+    --hash=sha256:7fb87c4bcc73850ef433a0c42f096b010d3d3d284e9d00028bb030b43df3d078 \
+    --hash=sha256:b96e9ee49ccbdb5676359f852a4497f7a9c5df6c377d8877f5330d6fd3ff42e4 \
+    --hash=sha256:a3856a97e48ed8371c680fb04120b99fbcc29f2076ebe6dc3deb34f77947c5ca
 scipy==1.18.1 \
     --hash=sha256:f55fa87b6c612ecd6b058f167c53231b1d14e412efe361d3d6e38b3631c73218 \
-    --hash=sha256:d2924a03db38dc2e848bca2fe9f077dafb891480b91a00a0963a8cf86dfc31c1
+    --hash=sha256:d2924a03db38dc2e848bca2fe9f077dafb891480b91a00a0963a8cf86dfc31c1 \
+    --hash=sha256:e708533e8b2ae2497d65346538a7dcc92814410b25b81432eac66de0f2af8265 \
+    --hash=sha256:7bbf207c4453ce1ad2e00b17313852b33310b83090c2311bdaf97f93c0380d12
 shapely==2.2.0 \
     --hash=sha256:650a5f4d8a8e3c96982079d8c99b6ddbe6602bbd1e34c75c2b95dbc0d28ac997 \
-    --hash=sha256:dc5faa593948aa64d9afae48331b80f43f7aacc68425d99064a4d6772f53f1ad
+    --hash=sha256:dc5faa593948aa64d9afae48331b80f43f7aacc68425d99064a4d6772f53f1ad \
+    --hash=sha256:c36ccbff5c3374c349c370bfdac22c7676b268b4a707c98e9031f498965aa02d

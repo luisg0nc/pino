@@ -1,10 +1,12 @@
 import json
 import os
+import platform
 import sys
 from pathlib import Path
 
 import pytest
 
+from pino_kernel import kicad_cli
 from pino_kernel.kicad_cli import KicadCli
 from pino_kernel.libraries import discover
 
@@ -71,6 +73,53 @@ def test_timeout_kills_the_child_and_says_so(tmp_path, fixture_libs):
 def test_find_honours_pino_kicad_cli(tmp_path):
     assert KicadCli.find({"PINO_KICAD_CLI": f"{sys.executable} {FAKE}", "PATH": ""}) == [sys.executable, str(FAKE)]
     assert KicadCli.find({"PINO_KICAD_CLI": "/nowhere/kicad-cli", "PATH": ""}) is None
+
+
+def program(folder: Path) -> str:
+    folder.mkdir(parents=True)
+    path = folder / "kicad-cli"
+    path.write_text("#!/bin/sh\n")
+    path.chmod(0o755)
+    return str(path)
+
+
+@pytest.fixture
+def bundled(tmp_path, monkeypatch):
+    """A stand-in for KiCad.app's own kicad-cli."""
+    path = program(tmp_path / "KiCad.app" / "Contents" / "MacOS")
+    monkeypatch.setattr(kicad_cli, "MAC_KICAD_CLI", path)
+    return path
+
+
+def test_the_bundle_s_kicad_cli_is_looked_for_where_kicad_10_puts_it():
+    assert kicad_cli.MAC_KICAD_CLI == "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
+
+
+def test_on_darwin_kicad_cli_is_found_in_kicad_app_when_not_on_path(bundled, monkeypatch):
+    monkeypatch.setattr(platform, "system", lambda: "Darwin")
+    assert KicadCli.find({"PATH": ""}) == [bundled]
+
+
+def test_on_darwin_kicad_cli_on_path_wins(tmp_path, bundled, monkeypatch):
+    monkeypatch.setattr(platform, "system", lambda: "Darwin")
+    mine = program(tmp_path / "bin")
+    assert KicadCli.find({"PATH": str(tmp_path / "bin")}) == [mine]
+
+
+def test_on_darwin_a_wrong_pino_kicad_cli_is_not_replaced(bundled, monkeypatch):
+    monkeypatch.setattr(platform, "system", lambda: "Darwin")
+    assert KicadCli.find({"PINO_KICAD_CLI": "/nowhere/kicad-cli", "PATH": ""}) is None
+
+
+def test_on_darwin_with_no_kicad_app_none_is_found(tmp_path, monkeypatch):
+    monkeypatch.setattr(platform, "system", lambda: "Darwin")
+    monkeypatch.setattr(kicad_cli, "MAC_KICAD_CLI", str(tmp_path / "no" / "kicad-cli"))
+    assert KicadCli.find({"PATH": ""}) is None
+
+
+def test_linux_looks_on_path_alone(bundled, monkeypatch):
+    monkeypatch.setattr(platform, "system", lambda: "Linux")
+    assert KicadCli.find({"PATH": ""}) is None
 
 
 @pytest.mark.kicad_cli

@@ -33,6 +33,7 @@ from typing import Callable, Mapping, Sequence
 
 from .. import children
 from ..findings import Finding
+from ..result import MAX_MESSAGE, cut
 
 KRT_REPO = "https://github.com/drandyhaas/KiCadRoutingTools"
 KRT_COMMIT = "bc48cce8ac603d5300b24eebddd993098a20d0e4"  # tag v0.17.7
@@ -48,6 +49,8 @@ KRT_SOURCE_SHA256 = "7a9335169609de358a5ae390d283e73c717a41e7b8b0a16d6994e66527d
 KRT_CORE = {
     ("Linux", "x86_64"): ("grid_router-linux-x86_64.so",
                           "345201e34cb2d3df1e5d37af8cd0130507712d7e58f510c6bc6edabdf05ec7c0"),
+    ("Darwin", "arm64"): ("grid_router-macos-arm64.so",
+                          "9f516d3a5a9915f7571dfb8276ada9f714ad432da86ac006a4caae57c22f5633"),
 }
 ROUTER_ID = f"KiCadRoutingTools {KRT_VERSION} {KRT_COMMIT[:12]}"
 FORBIDDEN_FLAGS = ("--visualize", "-V", "--auto", "--display-time")
@@ -65,6 +68,16 @@ class RouterMissing(Exception):
 
 def _missing(message: str, code: str = "router_missing") -> RouterMissing:
     return RouterMissing(Finding("router", code, "error", message))
+
+
+def _with_path(before: str, path: Path | str, after: str) -> str:
+    """`before`, `path` and `after` as a finding's message. A path that would make it too long is cut from its start,
+    so that what to do about it stays whole."""
+    shown = str(path)
+    room = MAX_MESSAGE - len(before) - len(after)
+    if len(shown) > room:
+        shown = "…" + shown[len(shown) - max(room - 1, 0):]
+    return f"{before}{shown}{after}"
 
 
 @dataclass(frozen=True)
@@ -105,8 +118,9 @@ def _read_version(root: Path) -> str | None:
 
 
 def _version_refused(root: Path, found: str) -> RouterMissing:
-    return _missing(f"KiCadRoutingTools at {root} is version {found}; pino runs only {KRT_VERSION}. "
-                    f"{INSTALL_HINT[0].upper()}{INSTALL_HINT[1:]} to get the pinned one, {OVERRIDE_HINT}.",
+    return _missing(_with_path("KiCadRoutingTools at ", root,
+                               f" is version {cut(found, 20)}; pino runs only {KRT_VERSION}. "
+                               f"{INSTALL_HINT[0].upper()}{INSTALL_HINT[1:]} to get the pinned one, {OVERRIDE_HINT}."),
                     "router_version")
 
 
@@ -153,8 +167,9 @@ def _override(env: Mapping[str, str], deadline: float | None = None) -> Krt:
         python = Path(shutil.which(f"python{KRT_PYTHON}", path=env.get("PATH")) or sys.executable)
     found = _read_version(root)
     if found is None:
-        raise _missing(f"PINO_KRT_DIR is set to {root}, but no KiCadRoutingTools checkout is there (no VERSION file). "
-                       f"Fix PINO_KRT_DIR, or unset it and {INSTALL_HINT}.")
+        raise _missing(_with_path("PINO_KRT_DIR is set to ", root,
+                                  ", but no KiCadRoutingTools checkout is there (no VERSION file). "
+                                  f"Fix PINO_KRT_DIR, or unset it and {INSTALL_HINT}."))
     if found != KRT_VERSION:
         raise _version_refused(root, found)
     try:
@@ -172,10 +187,10 @@ def _from_cache(cache: Path) -> Krt:
     try:
         stamp = json.loads((d / "stamp.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        raise _missing(f"KiCadRoutingTools {KRT_VERSION} is not installed (looked in {d}). pino needs it to route: "
-                       f"{INSTALL_HINT}, {OVERRIDE_HINT}.") from None
+        raise _missing(_with_path(f"KiCadRoutingTools {KRT_VERSION} is not installed (looked in ", d,
+                                  f"). pino needs it to route: {INSTALL_HINT}, {OVERRIDE_HINT}.")) from None
     if stamp.get("commit") != KRT_COMMIT or stamp.get("version") != KRT_VERSION:
-        raise _missing(f"the router in {d} was installed from another commit; {INSTALL_HINT} to replace it.")
+        raise _missing(_with_path("the router in ", d, f" was installed from another commit; {INSTALL_HINT} to replace it."))
     root = d / "src"
     found = _read_version(root)
     if found != KRT_VERSION:

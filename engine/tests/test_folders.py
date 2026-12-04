@@ -178,7 +178,11 @@ def test_the_parts_cache_and_the_router_are_under_the_cache_folder(tmp_path, mon
     assert install_dir(tmp_path).parent == tmp_path / "krt"
     with pytest.raises(RouterMissing) as e:
         locate(tmp_path, {})
-    assert str(tmp_path / "krt") in e.value.finding.message and "Install the router" in e.value.finding.message
+    said = e.value.finding.message
+    # the message names where it looked; a long path is cut from its start, as under a Mac's temporary folder
+    looked = said.split("(looked in ", 1)[1].split(")", 1)[0]
+    assert str(install_dir(tmp_path)).endswith(looked.removeprefix("…")) and "/krt/" in looked
+    assert "Install the router" in said
 
 
 def replies(lines):
