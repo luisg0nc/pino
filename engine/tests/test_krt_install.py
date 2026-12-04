@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 from pino_kernel.routing import krt as K
+from processes import alive
 
 GIT = shutil.which("git")
 
@@ -166,14 +167,6 @@ def test_router_install_with_events_says_its_lines_on_stdout_and_ends_with_the_s
     assert lines[-1]["installed"] is False and "could not fetch" in lines[-1]["problems"][0]["message"]
 
 
-def gone(pid: int) -> bool:
-    try:
-        with open(f"/proc/{pid}/stat") as fh:
-            return fh.read().rsplit(")", 1)[1].split()[0] == "Z"
-    except FileNotFoundError:
-        return True
-
-
 def test_sigterm_stops_the_step_the_install_is_in(tmp_path):
     """Each step leads a process group of its own, so the engine must end it: its caller's signal does not reach it."""
     bin_dir = tmp_path / "bin"
@@ -190,10 +183,10 @@ def test_sigterm_stops_the_step_the_install_is_in(tmp_path):
         p.send_signal(signal.SIGTERM)
         out, _ = p.communicate(timeout=20)
         assert "cancelled" in json.loads(out.splitlines()[-1])["problems"][0]["message"]
-        assert gone(step)
+        assert not alive(step)
         assert not list((tmp_path / "cache" / "krt").glob("*.tmp-*"))
     finally:
-        if not gone(step):
+        if alive(step):
             os.killpg(step, signal.SIGKILL)  # only the group of the step this test started
 
 
