@@ -72,6 +72,14 @@ def test_other_version_is_refused(fake_krt):
     assert "0.18.0" in e.value.finding.message and "0.17.7" in e.value.finding.message
 
 
+def test_a_long_version_is_cut_with_a_mark(fake_krt):
+    """A VERSION file can hold anything: what is shown of it says that it was cut."""
+    (fake_krt.root / "VERSION").write_text("0.18.0-rc1+local.build.12345\n")
+    with pytest.raises(RouterMissing) as e:
+        locate(cache_dir())
+    assert " is version 0.18.0-rc1+local.bu…; pino runs only 0.17.7. " in e.value.finding.message
+
+
 def test_missing_router_says_how_to_fix(tmp_path):
     with pytest.raises(RouterMissing) as e:
         ensure(tmp_path, {}, allow_install=False)

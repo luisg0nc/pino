@@ -10,6 +10,9 @@ import pytest
 from copper_boards import track, via
 from helpers import SMALL_BOARD_PY
 from pino_kernel.build import BuildOptions
+from pino_kernel.findings import Finding
+from pino_kernel.routing import trials
+from pino_kernel.routing.krt import RouterMissing
 from pino_kernel.pcb.copper import copper_nodes, merge_copper, read_copper
 from pino_kernel.routing.job import RouteOptions
 from pino_kernel.routing.snippets import board_var
@@ -225,3 +228,43 @@ def test_a_trial_that_needs_the_missing_router_says_so_and_takes_no_number(trial
     jsonschema.validate(json.loads(t.to_json()), TRIAL_SCHEMA)
     assert not (store_dir(trial_project) / "trials").exists()
     assert nudge(trial_project, "R1", by=(1.0, 0.0)).number == 1
+
+
+TRIALS = [lambda p: nudge(p, "R1", by=(1.0, 0.0), route=True, options=NO_INSTALL),
+          lambda p: route_net(p, "STATUS", options=NO_INSTALL)]
+
+
+@pytest.mark.parametrize("trial", TRIALS, ids=["nudge", "route_net"])
+def test_a_missing_router_under_a_long_path_is_still_a_result_the_schema_takes(trial_project, monkeypatch, tmp_path, trial):
+    cache = tmp_path / ("a" * 120) / ("b" * 120) / "empty"
+    with monkeypatch.context() as without:
+        without.delenv("PINO_KRT_DIR")
+        without.setenv("PINO_TEST_CACHE", str(cache))
+        t = trial(trial_project)
+    jsonschema.validate(json.loads(t.to_json()), TRIAL_SCHEMA)
+    said = t.findings[0].message
+    # the path is cut from its start, and what to do about it stays
+    assert "(looked in …" in said and "krt/bc48cce8ac60)" in said
+    assert "press Install the router in the Toolkits room" in said and said.endswith("a checkout you made yourself.")
+
+
+@pytest.mark.parametrize("trial", TRIALS, ids=["nudge", "route_net"])
+def test_whatever_a_missing_router_says_the_trial_s_result_holds_to_the_schema(trial_project, monkeypatch, trial):
+    def refuse(*args, **kwargs):
+        raise RouterMissing(Finding("router", "router_missing", "error", "does not start: " + "x" * 500))
+
+    monkeypatch.setattr(trials, "ensure", refuse)
+    t = trial(trial_project)
+    jsonschema.validate(json.loads(t.to_json()), TRIAL_SCHEMA)
+    assert t.findings[0].message.startswith("does not start: ") and t.findings[0].message.endswith("…")
+
+
+@pytest.mark.parametrize("trial", TRIALS, ids=["nudge", "route_net"])
+def test_a_refusal_whose_words_hold_a_long_path_keeps_to_the_headline_s_length(trial_project, monkeypatch, trial):
+    def refuse(*args, **kwargs):
+        raise trials.TrialError("KiCad ignores a config home such as /" + "x" * 400)
+
+    monkeypatch.setattr(trials, "_Ctx", refuse)
+    t = trial(trial_project)
+    jsonschema.validate(json.loads(t.to_json()), TRIAL_SCHEMA)
+    assert t.headline.startswith("KiCad ignores a config home") and t.headline.endswith("…")

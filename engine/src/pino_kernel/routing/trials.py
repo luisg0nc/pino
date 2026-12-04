@@ -26,7 +26,7 @@ from ..pcb.copper import copper_json, copper_nodes, merge_copper, read_copper, r
 from ..pcb.footprint import FootprintLibrary, pad_world
 from ..pcb.writer import fab_of, placed_parts, write_board
 from ..placement.ratsnest import PadPoint, score
-from ..result import sort_and_cap
+from ..result import MAX_HEADLINE, cut, sort_and_cap
 from .chain import Events, hint_steps, run_steps
 from .checks import router_drc, unrouted_nets
 from .job import PROJECT_FILES, RouteOptions, _drc_into, _footprint_refs, route_board
@@ -145,8 +145,9 @@ def _result(kind, ctx, number, folder, ok, headline, before, after, findings, sn
 
 
 def _refused(kind: str, headline: str, findings: Sequence[Finding] = ()) -> TrialResult:
-    return TrialResult(TRIAL_SCHEMA, kind, {"build": None, "route": None}, 0, False, headline, {}, {}, list(findings),
-                       0, "", None, {}, 0.0)
+    kept, truncated = sort_and_cap(list(findings))
+    return TrialResult(TRIAL_SCHEMA, kind, {"build": None, "route": None}, 0, False, cut(headline, MAX_HEADLINE), {}, {},
+                       kept, truncated, "", None, {}, 0.0)
 
 
 def _no_router(kind: str, missing: RouterMissing) -> TrialResult:

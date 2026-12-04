@@ -1,12 +1,13 @@
 """Where KiCad's symbol, footprint and 3D model libraries live on this machine.
 
 Order per kind: PINO_KICAD_<KIND>_DIR, then KICAD10_<KIND>_DIR, then the usual install
-roots (system packages, /usr/local, Flatpak's library extension system-wide and per user).
+roots (system packages, /usr/local, Flatpak's library extension system-wide and per user, and on macOS KiCad.app).
 """
 
 from __future__ import annotations
 
 import os
+import platform
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,12 +15,22 @@ from typing import Mapping, Sequence
 
 FLATPAK_LIB = "flatpak/runtime/org.kicad.KiCad.Library/x86_64/stable/active/files"
 
-DEFAULT_ROOTS: tuple[str, ...] = (
-    "/usr/share/kicad",
-    "/usr/local/share/kicad",
-    f"/var/lib/{FLATPAK_LIB}",
-    f"~/.local/share/{FLATPAK_LIB}",
-)
+# KiCad 10 as Homebrew's cask and KiCad's disk image install it on macOS.
+MAC_SHARED_SUPPORT = "/Applications/KiCad/KiCad.app/Contents/SharedSupport"
+
+
+def default_roots(system: str) -> tuple[str, ...]:
+    """The usual install roots on `system`, as platform.system() names it, in the order they are looked in."""
+    roots = (
+        "/usr/share/kicad",
+        "/usr/local/share/kicad",
+        f"/var/lib/{FLATPAK_LIB}",
+        f"~/.local/share/{FLATPAK_LIB}",
+    )
+    return roots + (MAC_SHARED_SUPPORT,) if system == "Darwin" else roots
+
+
+DEFAULT_ROOTS: tuple[str, ...] = default_roots(platform.system())
 
 # kind -> (variable suffix, folder name under a root)
 KINDS = {"symbols": ("SYMBOL", "symbols"), "footprints": ("FOOTPRINT", "footprints"), "models": ("3DMODEL", "3dmodels")}
