@@ -1,0 +1,70 @@
+name: macOS
+
+# The unit tests, the engine's tests and the check against the real engine and KiCad, on an Apple silicon Mac. It is
+# apart from CI: its job is no required check, so a Mac never blocks a pull request. It runs when asked by hand and on a
+# pull request into main. The runner is named by its version. No job needs a secret.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A run is never cancelled for a newer one: the Mac runners' queue can be long.
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  macos:
+    name: macOS
+    runs-on: macos-26
+    # KiCad's cask is a download of more than a gigabyte.
+    timeout-minutes: 45
+    env:
+      UV_CACHE_DIR: ${{ github.workspace }}/.uv-cache
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.UV_CACHE_DIR }}
+          key: uv-${{ runner.os }}-${{ hashFiles('engine/uv.lock') }}
+      # KiCad, as the manual tells a person to install it.
+      - run: brew install --cask kicad
+      - name: kicad-cli is KiCad 10's
+        run: |
+          said="$(kicad-cli version)"
+          echo "$said"
+          case "$said" in
+            10.*) ;;
+            *) echo "pino needs KiCad 10, and kicad-cli says $said"; exit 1 ;;
+          esac
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      # From here on a step runs whatever failed before it, so that one run tells of everything.
+      - run: uv sync --frozen
+        if: ${{ !cancelled() }}
+        working-directory: engine
+      # As CI runs them: the tests marked for the real KiCad or router are left out.
+      - run: uv run --no-sync pytest -q -m "not kicad_cli and not kicad_libs and not krt and not network"
+        if: ${{ !cancelled() }}
+        working-directory: engine
+      # MOLDA keeps its environments and its data under "Application Support" on a Mac, a name with a space.
+      - name: The real build, with its environment and its data under a folder with a space in its name
+        if: ${{ !cancelled() }}
+        run: |
+          export TMPDIR="$RUNNER_TEMP/with a space/tmp"
+          export UV_PROJECT_ENVIRONMENT="$RUNNER_TEMP/with a space/env"
+          mkdir -p "$TMPDIR"
+          uv sync --frozen --no-install-project --project engine
+          node test/real-build.mjs
