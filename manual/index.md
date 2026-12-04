@@ -12,17 +12,26 @@ folder named by its id with `board.py` in it.
 
 ## What it needs
 
+- MOLDA on x86-64 Linux or an Apple silicon Mac. An Intel Mac cannot run it. On a Mac, MOLDA is a preview: "built and
+  smoke-tested by CI; a chat with Claude was not tried on a Mac".
 - uv, which runs pino's engine. The MOLDA package comes with it. If you run MOLDA from source, install it from
   [docs.astral.sh/uv](https://docs.astral.sh/uv/).
 - Python 3.12 or later for the engine. uv fetches one if your computer has none, so the first setup may need the
   network.
 - [KiCad 10](https://www.kicad.org/), with `kicad-cli` and its symbol and footprint libraries. You install it. The 3D
-  model library is optional, and without it every part's 3D model counts as missing.
-- The router, only for routing. You install it from MOLDA (below).
+  model library is optional, and without it every part's 3D model counts as missing. For a Mac, see below.
+- The router, only for routing. You install it from MOLDA (below), on Linux and on a Mac alike, and that needs git.
 - A network connection for part lookups.
 
+On a Mac, install KiCad with [Homebrew](https://brew.sh):
+
+```sh
+brew install --cask kicad
+```
+
 pino looks for `kicad-cli` on `PATH` and for the libraries in `/usr/share/kicad`, `/usr/local/share/kicad` and the
-library extension of KiCad's Flatpak. If yours are somewhere else, set `PINO_KICAD_CLI`,
+library extension of KiCad's Flatpak. On a Mac it also finds both inside `/Applications/KiCad/KiCad.app`, where the
+cask puts KiCad, so there is nothing to set. If yours are somewhere else, set `PINO_KICAD_CLI`,
 `PINO_KICAD_SYMBOL_DIR`, `PINO_KICAD_FOOTPRINT_DIR` and, for the 3D models, `PINO_KICAD_3DMODEL_DIR` before you start
 MOLDA. `PINO_KICAD_CLI` may hold arguments, such as a `flatpak run` line. pino runs KiCad with no window and with
 settings of its own, so it doesn't change yours.

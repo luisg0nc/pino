@@ -6,6 +6,10 @@ finished build (see Routing). It comes from pino's `kernel/` (see `NOTICE`).
 
 Python 3.12 or later, standard library only at run time. Tests use pytest and jsonschema.
 
+MOLDA runs it on x86-64 Linux and on Apple silicon Macs. An Intel Mac cannot run MOLDA, and pino pins no router core
+for one. On a Mac it needs KiCad 10, which `brew install --cask kicad` installs and the engine finds in `KiCad.app`
+(see "Libraries and kicad-cli"). Installing the router needs git and the network, on either system.
+
 ## Folders
 
 The engine reads the board's folder and never writes in it. Every request on a board names the folders it works with,
@@ -117,13 +121,13 @@ child process.
 
 pino routes with KiCadRoutingTools (MIT), pinned to tag v0.17.7 (commit `bc48cce8ac60`). pino does not ship it.
 `pino-kernel router install --cache <cache>` fetches it into `<cache>/krt/bc48cce8ac60/`, and so does a route whose
-`install` option is not `false`. That folder gets its own Python 3.12 venv (numpy, scipy,
-shapely) and the release's prebuilt router core, which pino pins for Linux x86_64 and macOS arm64. Three things are checked against a sha256 pinned in the engine: the
-fetched source's files, before anything of them runs (`KRT_SOURCE_SHA256`); each package's wheel, installed with
-`--require-hashes` and no source builds (`routing/krt-requirements.txt`); and the core. A Python 3.12 that uv has to
-download is checked by uv, against uv's own list. Nothing is built from source. With `--events`, `router install` says
-each line on stdout as `{"event": "log", "line": ...}` before the status. SIGTERM stops the install and the step it is
-in.
+`install` option is not `false`. That folder gets its own Python 3.12 venv (numpy, scipy, shapely) and the release's
+prebuilt router core, which pino pins for Linux x86_64 and macOS arm64. Three things are checked against a sha256
+pinned in the engine: the fetched source's files, before anything of them runs (`KRT_SOURCE_SHA256`); each package's
+wheel, installed with `--require-hashes` and no source builds (`routing/krt-requirements.txt`); and the core. A Python
+3.12 that uv has to download is checked by uv, against uv's own list. Nothing is built from source. With `--events`,
+`router install` says each line on stdout as `{"event": "log", "line": ...}` before the status. SIGTERM stops the
+install and the step it is in.
 `pino-kernel router status` reports what is there. The install needs the network, so it runs its own commands without
 `UV_OFFLINE`.
 `PINO_KRT_DIR` and `PINO_KRT_PYTHON` point pino at a checkout you made yourself. Any other version is refused.
@@ -313,8 +317,10 @@ not replaced), else `KICAD10_*_DIR`, else the first of `/usr/share/kicad`, `/usr
 as missing.
 
 kicad-cli is `PINO_KICAD_CLI` when set (it may hold arguments, such as a `flatpak run` line), else `kicad-cli` on
-`PATH`, else on macOS `/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli`. Every call runs without `DISPLAY` or `WAYLAND_DISPLAY`, with KiCad's config and cache in `store/kicad/`, and
-with the library paths passed in, so it never opens a window or touches the user's KiCad settings. Without kicad-cli the build still runs and says which checks it skipped.
+`PATH`, else on macOS `/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli`. Every call runs without `DISPLAY` or
+`WAYLAND_DISPLAY`, with KiCad's config and cache in `store/kicad/`, and with the library paths passed in, so it never
+opens a window or touches the user's KiCad settings. Without kicad-cli the build still runs and says which checks it
+skipped.
 
 ## The build folder
 

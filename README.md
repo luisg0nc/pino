@@ -35,12 +35,13 @@
 </p>
 
 > [!NOTE]
-> pino is new as a toolkit for MOLDA, which runs on x86-64 Linux. Expect rough edges, and please
+> pino is new as a toolkit for MOLDA, which runs on x86-64 Linux and on Apple silicon Macs. On a Mac, MOLDA is a
+> preview: "built and smoke-tested by CI; a chat with Claude was not tried on a Mac". Expect rough edges, and please
 > [open an issue](https://github.com/luisg0nc/pino/issues) when you find one.
 
 ## Why pino
 
-pino is a toolkit for [MOLDA](https://molda.luisg.me), a Linux desktop workbench where an AI coding agent builds
+pino is a toolkit for [MOLDA](https://molda.luisg.me), a desktop workbench where an AI coding agent builds
 things. With pino, the agent writes a circuit board in Python. pino builds it into a KiCad project on your computer,
 runs the checks and shows the schematic and the board. You describe the board and point at things, and the agent does
 the work, placement and routing included.
@@ -70,15 +71,27 @@ corrections pino applies haven't been checked there yet.
 
 ### Requirements
 
-- MOLDA, on x86-64 Linux, with [Claude Code](https://code.claude.com/docs) installed and signed in.
+- MOLDA, on x86-64 Linux or an Apple silicon Mac, with [Claude Code](https://code.claude.com/docs) installed and
+  signed in. An Intel Mac cannot run it.
 - [KiCad 10](https://www.kicad.org/), with `kicad-cli` and its symbol and footprint libraries. Install it yourself. The
-  3D model library is optional.
+  3D model library is optional. For a Mac, see [KiCad on a Mac](#kicad-on-a-mac).
 - [uv](https://docs.astral.sh/uv/), which makes the Python environment for pino's engine. The MOLDA package comes with
   uv. If you run MOLDA from source, install uv yourself. The engine needs Python 3.12 or later, and uv downloads one if
   your computer has none.
 - For routing, [KiCadRoutingTools](https://github.com/drandyhaas/KiCadRoutingTools). pino downloads it only when you
-  press "Install the router". You can do everything else without it.
+  press "Install the router", on Linux and on a Mac alike, and that needs git. You can do everything else without it.
 - A network connection for looking up JLC parts.
+
+#### KiCad on a Mac
+
+With [Homebrew](https://brew.sh) installed, run this in a terminal:
+
+```sh
+brew install --cask kicad
+```
+
+pino finds `kicad-cli` and the libraries inside `KiCad.app` in your Applications folder, so there is nothing to set.
+If MOLDA was open meanwhile, press "Check again" in the Toolkits room.
 
 ### Install
 
