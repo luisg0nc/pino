@@ -33,7 +33,7 @@ from typing import Callable, Mapping, Sequence
 
 from .. import children
 from ..findings import Finding
-from ..result import MAX_MESSAGE
+from ..result import MAX_MESSAGE, cut
 
 KRT_REPO = "https://github.com/drandyhaas/KiCadRoutingTools"
 KRT_COMMIT = "bc48cce8ac603d5300b24eebddd993098a20d0e4"  # tag v0.17.7
@@ -119,7 +119,7 @@ def _read_version(root: Path) -> str | None:
 
 def _version_refused(root: Path, found: str) -> RouterMissing:
     return _missing(_with_path("KiCadRoutingTools at ", root,
-                               f" is version {found[:20]}; pino runs only {KRT_VERSION}. "
+                               f" is version {cut(found, 20)}; pino runs only {KRT_VERSION}. "
                                f"{INSTALL_HINT[0].upper()}{INSTALL_HINT[1:]} to get the pinned one, {OVERRIDE_HINT}."),
                     "router_version")
 
