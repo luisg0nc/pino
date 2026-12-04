@@ -118,7 +118,7 @@ child process.
 pino routes with KiCadRoutingTools (MIT), pinned to tag v0.17.7 (commit `bc48cce8ac60`). pino does not ship it.
 `pino-kernel router install --cache <cache>` fetches it into `<cache>/krt/bc48cce8ac60/`, and so does a route whose
 `install` option is not `false`. That folder gets its own Python 3.12 venv (numpy, scipy,
-shapely) and the release's prebuilt router core. Three things are checked against a sha256 pinned in the engine: the
+shapely) and the release's prebuilt router core, which pino pins for Linux x86_64 and macOS arm64. Three things are checked against a sha256 pinned in the engine: the
 fetched source's files, before anything of them runs (`KRT_SOURCE_SHA256`); each package's wheel, installed with
 `--require-hashes` and no source builds (`routing/krt-requirements.txt`); and the core. A Python 3.12 that uv has to
 download is checked by uv, against uv's own list. Nothing is built from source. With `--events`, `router install` says
@@ -307,12 +307,13 @@ It has no blanket clearance rule: in KiCad a custom clearance rule replaces ever
 
 The engine reads KiCad's symbol, footprint and 3D model libraries itself. For each kind it takes
 `PINO_KICAD_SYMBOL_DIR`, `PINO_KICAD_FOOTPRINT_DIR` or `PINO_KICAD_3DMODEL_DIR` when set (a wrong one is reported,
-not replaced), else `KICAD10_*_DIR`, else the first of `/usr/share/kicad`, `/usr/local/share/kicad` and Flatpak's
-`org.kicad.KiCad.Library` extension (system wide, then per user). A missing 3D model folder is allowed; every model
-then counts as missing.
+not replaced), else `KICAD10_*_DIR`, else the first of `/usr/share/kicad`, `/usr/local/share/kicad`, Flatpak's
+`org.kicad.KiCad.Library` extension (system wide, then per user) and, on macOS,
+`/Applications/KiCad/KiCad.app/Contents/SharedSupport`. A missing 3D model folder is allowed; every model then counts
+as missing.
 
 kicad-cli is `PINO_KICAD_CLI` when set (it may hold arguments, such as a `flatpak run` line), else `kicad-cli` on
-`PATH`. Every call runs without `DISPLAY` or `WAYLAND_DISPLAY`, with KiCad's config and cache in `store/kicad/`, and
+`PATH`, else on macOS `/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli`. Every call runs without `DISPLAY` or `WAYLAND_DISPLAY`, with KiCad's config and cache in `store/kicad/`, and
 with the library paths passed in, so it never opens a window or touches the user's KiCad settings. Without kicad-cli the build still runs and says which checks it skipped.
 
 ## The build folder

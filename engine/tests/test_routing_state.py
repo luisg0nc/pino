@@ -34,16 +34,24 @@ def on_a_thread(fn):
     return thread, answers
 
 
+def is_open_on(fd: int, path: Path) -> bool:
+    """Whether the open file `fd` is the one at `path`: asked of the file itself, since only Linux names an fd's path."""
+    try:
+        return os.path.samestat(os.fstat(fd), os.stat(path))
+    except FileNotFoundError:
+        return False
+
+
 @pytest.fixture
-def a_question_held(monkeypatch):
+def a_question_held(routed_project, monkeypatch):
     """The first thread `of` names is held while it has `job.lock`, as it asks whether a route runs, until `answer`."""
     asking, answer, of = threading.Event(), threading.Event(), []
     real = fcntl.flock
+    lock = routes_dir(routed_project) / "job.lock"
 
     def flock(fd, how):
         real(fd, how)
-        if threading.current_thread() in of and how & fcntl.LOCK_EX and not asking.is_set() \
-                and Path(os.readlink(f"/proc/self/fd/{fd}")).name == "job.lock":
+        if threading.current_thread() in of and how & fcntl.LOCK_EX and not asking.is_set() and is_open_on(fd, lock):
             asking.set()
             answer.wait(60)
 

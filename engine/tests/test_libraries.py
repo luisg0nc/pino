@@ -1,6 +1,37 @@
+import platform
+
 import pytest
 
-from pino_kernel.libraries import LibrariesNotFound, discover
+from pino_kernel import libraries
+from pino_kernel.libraries import LibrariesNotFound, default_roots, discover
+
+LINUX_ROOTS = (
+    "/usr/share/kicad",
+    "/usr/local/share/kicad",
+    "/var/lib/flatpak/runtime/org.kicad.KiCad.Library/x86_64/stable/active/files",
+    "~/.local/share/flatpak/runtime/org.kicad.KiCad.Library/x86_64/stable/active/files",
+)
+
+
+def test_linux_s_search_order_is_unchanged():
+    assert default_roots("Linux") == LINUX_ROOTS
+
+
+def test_this_machine_s_roots_are_its_system_s():
+    assert libraries.DEFAULT_ROOTS == default_roots(platform.system())
+
+
+def test_on_darwin_the_libraries_roots_include_kicad_app_s_shared_support():
+    assert default_roots("Darwin") == LINUX_ROOTS + ("/Applications/KiCad/KiCad.app/Contents/SharedSupport",)
+
+
+def test_on_darwin_the_libraries_are_found_in_kicad_app(tmp_path, monkeypatch):
+    shared = tmp_path / "KiCad.app" / "Contents" / "SharedSupport"
+    for folder in ("symbols", "footprints", "3dmodels"):
+        (shared / folder).mkdir(parents=True)
+    monkeypatch.setattr(libraries, "MAC_SHARED_SUPPORT", str(shared))
+    libs = discover({}, roots=default_roots("Darwin")[len(LINUX_ROOTS):])
+    assert (libs.symbols, libs.footprints, libs.models) == (shared / "symbols", shared / "footprints", shared / "3dmodels")
 
 
 def test_pino_variables_win(tmp_path):

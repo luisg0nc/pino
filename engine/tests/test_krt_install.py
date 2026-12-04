@@ -82,6 +82,40 @@ def test_the_pins_are_kept():
     assert K.KRT_CORE[("Linux", "x86_64")][1].startswith("345201e34cb2d3df")
 
 
+def test_krt_core_has_darwin_arm64_with_its_sha256():
+    # https://github.com/drandyhaas/KiCadRoutingTools/releases/download/v0.17.7/grid_router-macos-arm64.so
+    assert K.KRT_CORE[("Darwin", "arm64")] == (
+        "grid_router-macos-arm64.so", "9f516d3a5a9915f7571dfb8276ada9f714ad432da86ac006a4caae57c22f5633")
+
+
+# Of https://pypi.org/pypi/<package>/<version>/json, for CPython 3.12.
+MAC_ARM64_WHEELS = {
+    "numpy==2.5.5": ("b96e9ee49ccbdb5676359f852a4497f7a9c5df6c377d8877f5330d6fd3ff42e4",  # macosx_11_0
+                     "a3856a97e48ed8371c680fb04120b99fbcc29f2076ebe6dc3deb34f77947c5ca"),  # macosx_14_0
+    "scipy==1.18.1": ("e708533e8b2ae2497d65346538a7dcc92814410b25b81432eac66de0f2af8265",  # macosx_12_0
+                      "7bbf207c4453ce1ad2e00b17313852b33310b83090c2311bdaf97f93c0380d12"),  # macosx_14_0
+    "shapely==2.2.0": ("c36ccbff5c3374c349c370bfdac22c7676b268b4a707c98e9031f498965aa02d",),  # macosx_11_0
+}
+
+
+def pins() -> dict[str, list[str]]:
+    text = K.KRT_REQUIREMENTS.read_text(encoding="utf-8").replace("\\\n", " ")
+    lines = [line.split() for line in text.splitlines() if line.strip() and not line.startswith("#")]
+    return {words[0]: [w.removeprefix("--hash=sha256:") for w in words[1:]] for words in lines}
+
+
+@pytest.mark.parametrize("package", MAC_ARM64_WHEELS)
+def test_the_macos_arm64_wheels_are_pinned(package):
+    assert set(MAC_ARM64_WHEELS[package]) <= set(pins()[package])
+
+
+def test_linux_s_wheels_are_still_pinned():
+    kept = {"numpy==2.5.5": ("704d819265e5d106", "7fb87c4bcc73850e"), "scipy==1.18.1": ("f55fa87b6c612ecd", "d2924a03db38dc2e"),
+            "shapely==2.2.0": ("650a5f4d8a8e3c96", "dc5faa593948aa64")}
+    for package, starts in kept.items():
+        assert all(any(h.startswith(s) for h in pins()[package]) for s in starts), package
+
+
 def test_every_package_is_pinned_with_a_sha256():
     text = K.KRT_REQUIREMENTS.read_text(encoding="utf-8").replace("\\\n", " ")
     lines = [line.split() for line in text.splitlines() if line.strip() and not line.startswith("#")]
