@@ -1,0 +1,63 @@
+/* pino's own: its colour, and the drawings of its pieces. Its line is the trace, with 45 degree bends and vias. The
+   rest of the page is the bench (css/bench.css), the same on each toolkit's site. */
+
+:root { --tk: #17663A; --tk-deep: #114E2C; }
+@media (prefers-color-scheme: dark) { :root { --tk-deep: #0F4627; } }
+
+/* The board's window: copper in white over the toolkit's colour. */
+.router .edge { fill: rgba(255, 255, 255, .08); stroke: #FFFFFF; stroke-width: 1.6; }
+.router .pour { fill: #FFFFFF; opacity: .16; }
+.router .silk text { fill: rgba(255, 255, 255, .8); font: 600 10px var(--font-ui); }
+.router .silk path { fill: none; stroke: rgba(255, 255, 255, .6); stroke-width: 1; }
+.router .rat { fill: none; stroke: #FFFFFF; stroke-width: 1; stroke-dasharray: 3 3; opacity: 0; }
+.router .trace { fill: none; stroke: #FFFFFF; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.router .pads rect, .router .pads circle { fill: #FFFFFF; }
+.router .holes circle, .router .via .drill { fill: var(--tk-deep); }
+.router .via circle:first-child { fill: #FFFFFF; }
+.router .via { transition: opacity .2s; }
+.router .card rect { fill: none; stroke: rgba(255, 255, 255, .55); stroke-width: 1.3; }
+.router .card text { fill: #FFFFFF; font: 500 13px var(--font-ui); }
+.router .card .card-name { font: 700 17px var(--font-name); }
+.router .card circle { fill: none; stroke: #FFFFFF; stroke-width: 1.6; }
+.router .card .routed circle { fill: #FFFFFF; }
+.router .card [data-row] text { font-family: var(--font-mono); font-size: 12px; }
+
+/* Code, as torno's. */
+.code { margin: 0; padding: 12px; border-radius: 12px; background: var(--sunk); font: 400 11.5px/1.55 var(--font-mono); white-space: pre; overflow-x: auto; color: var(--ink); }
+.code s { text-decoration: none; color: var(--muted); }
+
+/* Views: the schematic, the board and the 3D model, one at a time. */
+.views-art .v { display: none; }
+[data-view="0"] .v0, [data-view="1"] .v1, [data-view="2"] .v2 { display: inline; }
+.views-art .wire, .pick .wire { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.views-art .sym, .pick .sym { fill: var(--raised); stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+.views-art text, .pick text { fill: var(--ink-2); font: 600 11.5px var(--font-ui); }
+.views-art .b-edge { fill: var(--tk); }
+.views-art .b-cu { fill: none; stroke: #FFFFFF; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.views-art .b-pad { fill: #FFFFFF; }
+.views-art .d-top { fill: var(--tk); stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; }
+.views-art .d-side, .views-art .d-front { fill: var(--tk-deep); stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; }
+.views-art .d-part { fill: var(--steel); }
+.views-art .d-pin { fill: var(--raised); }
+
+/* Checks: each lit as it runs. */
+.checks { margin: 0; padding: 0; list-style: none; }
+.checks li { padding: 7px 0; border-top: 1px solid var(--line); font-weight: 600; font-size: 14px; }
+.checks li:not(.ran) .lamp { background: transparent; box-shadow: inset 0 0 0 2px var(--muted); }
+
+/* Point: the picked part filled with the toolkit's colour. */
+.pick .picked-part { transition: fill .3s; }
+.picked .pick .picked-part { fill: var(--tk); }
+.said-to { margin: 10px 0 0; padding: 8px 10px; border-radius: 12px; background: var(--sunk); font-size: 14px; color: var(--ink-2); }
+.said-to .sel { display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: 999px; background: var(--raised); opacity: 0; transition: opacity .3s; }
+.picked .said-to .sel { opacity: 1; }
+
+/* Routing: how far it has gone. */
+.progress { height: 10px; margin: 2px 0 10px; border-radius: 10px; background: var(--sunk); overflow: hidden; }
+.progress i { display: block; height: 100%; width: calc(var(--done, 1) * 100%); border-radius: 10px; background: var(--tk); }
+
+/* Parts and the files for ordering. */
+.parts td { font-size: 13px; }
+.files { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+.files li { padding: 3px 10px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--line-2); font-size: 13px; color: var(--ink-2); }
+.router .card .card-sub { fill: rgba(255, 255, 255, .78); font: 500 11.5px var(--font-ui); }
