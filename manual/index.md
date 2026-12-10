@@ -23,6 +23,9 @@ folder named by its id with `board.py` in it.
 - The router, only for routing. You install it from MOLDA (below), on Linux and on a Mac alike, and that needs git.
 - A network connection for part lookups.
 
+On Linux with an x86-64 processor, and MOLDA 1.2 or later, you can instead have MOLDA run pino's engine in a container,
+with Docker or Podman. Then you install neither KiCad nor uv, nor the router: see "Running the engine in a container".
+
 On a Mac, install KiCad with [Homebrew](https://brew.sh):
 
 ```sh
@@ -47,6 +50,36 @@ settings of its own, so it doesn't change yours.
    after 15 minutes if it hasn't ended. The router is optional: without it you can still build and check boards.
 
 If KiCad is missing, a build still runs and says which checks it skipped.
+
+With a container, step 2 is: choose "In a container" under pino, then press "Get the image". Steps 3 and 4 are not
+needed, since KiCad and the router come with the image.
+
+## Running the engine in a container
+
+If you have Docker or Podman, MOLDA can run pino's engine in pino's own image instead of on your computer. It is
+optional, and only for Linux on x86-64: there is no image for ARM, since the router's prebuilt core has no build for
+Linux on ARM.
+
+1. In the Toolkits room, under pino, choose "In a container". The line under it names Docker or Podman and the size.
+2. Press "Get the image, about 473 MB". The image takes about 1.7 GB on disk.
+3. When the checks read "Ready", build as usual.
+
+The image holds KiCad 10.0.8's `kicad-cli` with its symbol and footprint libraries, from KiCad's packages for Ubuntu
+24.04, the router pino pins, KiCadRoutingTools 0.17.7, and the engine's Python environment. It holds none of pino's
+code, which MOLDA runs from the toolkit's folder. The engine runs as you and sees only the project, the toolkit and its
+own folders. Its KiCad settings stay in pino's folders, as on your computer.
+
+KiCad's 3D models are not in the image: they take over 3 GB. In the container the 3D view shows the board, its copper
+and its silkscreen with no part bodies, each part's model counts as missing in the findings, and pino's "KiCad 3D
+models" line in the Toolkits room says so. To see the parts in 3D, run the engine on your computer with KiCad's 3D
+models installed.
+
+The container has the network, which the parts lookup needs. MOLDA does not narrow it to one address: pino's engine only
+calls jlcsearch, and the container could reach any address. Routing needs no network there.
+
+When a new pino needs another image, its image line says "The engine's image is out of date" and no build runs in the
+old one: press "Get the image" again. `engine/image/SOURCES` in pino's repository says where the source of each program
+in the image is, and the image's `/licenses` folder holds their licences.
 
 ## A worked board: a 5 V header with an LED
 
@@ -145,8 +178,9 @@ your call.
 
 pino looks parts up on [jlcsearch](https://github.com/tscircuit/jlcsearch) for stock, price and package. A request
 carries pino's version and nothing about you. Answers are cached on your computer, stock for 24 hours. Every build
-checks the assembled parts again, so a part JLC doesn't have or can't supply is a finding. An extended part costs a
-setup fee at JLC, so pino asks `board.py` to say why one was chosen.
+checks the assembled parts again, so a part JLC doesn't have or can't supply is a finding. This lookup is why pino's
+container has the network. An extended part costs a setup fee at JLC, so pino asks `board.py` to say why one was
+chosen.
 
 With only an LCSC number, pino picks the KiCad symbol and footprint for the numbers it knows, mostly plain resistors,
 capacitors and LEDs. For any other part, `board.py` names them, and you or Claude should check the pins against the

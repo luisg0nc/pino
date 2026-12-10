@@ -7,7 +7,10 @@ finished build (see Routing). It comes from pino's `kernel/` (see `NOTICE`).
 Python 3.12 or later, standard library only at run time. Tests use pytest and jsonschema.
 
 MOLDA runs it on x86-64 Linux and on Apple silicon Macs. An Intel Mac cannot run MOLDA, and pino pins no router core
-for one. On a Mac it needs KiCad 10, which `brew install --cask kicad` installs and the engine finds in `KiCad.app`
+for one. MOLDA 1.2 or later can also run it in the image `Containerfile` makes, on x86-64 Linux: KiCad 10 with its symbol
+and footprint libraries (no 3D models), the router at `/opt/krt` named by `PINO_KRT_DIR` and `PINO_KRT_PYTHON`, which
+`router install` puts there as it puts one in a cache folder, and an environment with no package at `/opt/venv`. None of
+the engine's code is in it, and no request names another folder there than natively. On a Mac it needs KiCad 10, which `brew install --cask kicad` installs and the engine finds in `KiCad.app`
 (see "Libraries and kicad-cli"). Installing the router needs git and the network, on either system.
 
 ## Folders
