@@ -100,7 +100,7 @@ export async function checkReady(deps: ReadyDeps): Promise<ReadinessCheck[]> {
 
 const IN_IMAGE = "It came with the engine's image: get the image again, or run the engine on this computer."
 /** The image holds no 3D models (`engine/Containerfile`), so this is said once the engine answers from inside it. */
-const MODELS: ReadinessCheck = { id: 'models', label: 'KiCad 3D models', ok: true, found: 'not in the image, so a board in 3D has no part bodies' }
+const MODELS: ReadinessCheck = { id: 'models', label: 'KiCad 3D models', ok: true, found: "for the common parts alone, the families in pino's engine/image/3d-models.txt: other parts have no body in 3D" }
 
 /** In a container: the SDK's checks first, then the engine asked from inside the image once they pass. */
 async function checkContained(deps: ReadyDeps, given: ReadinessCheck[]): Promise<ReadinessCheck[]> {

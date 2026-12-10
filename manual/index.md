@@ -61,7 +61,7 @@ optional, and only for Linux on x86-64: there is no image for ARM, since the rou
 Linux on ARM.
 
 1. In the Toolkits room, under pino, choose "In a container". The line under it names Docker or Podman and the size.
-2. Press "Get the image, about 473 MB". The image takes about 1.7 GB on disk.
+2. Press "Get the image, about 580 MB". The image takes about 2.2 GB on disk.
 3. When the checks read "Ready", build as usual.
 
 The image holds KiCad 10.0.8's `kicad-cli` with its symbol and footprint libraries, from KiCad's packages for Ubuntu
@@ -69,10 +69,12 @@ The image holds KiCad 10.0.8's `kicad-cli` with its symbol and footprint librari
 code, which MOLDA runs from the toolkit's folder. The engine runs as you and sees only the project, the toolkit and its
 own folders. Its KiCad settings stay in pino's folders, as on your computer.
 
-KiCad's 3D models are not in the image: they take over 3 GB. In the container the 3D view shows the board, its copper
-and its silkscreen with no part bodies, each part's model counts as missing in the findings, and pino's "KiCad 3D
-models" line in the Toolkits room says so. To see the parts in 3D, run the engine on your computer with KiCad's 3D
-models installed.
+All of KiCad's 3D models take over 3 GB, so the image has only those of common parts: 13 families, among them SMD
+resistors, capacitors, inductors, diodes and LEDs, fuses, SOT, SO and QFN packages, 2.54 mm pin headers, USB
+connectors, SMD buttons and crystals. `engine/image/3d-models.txt` in pino's repository lists them, and pino's "KiCad 3D
+models" line in the Toolkits room points there. A part of another family, such as a radio module, has no body in the 3D
+view, and its model counts as missing in the findings. To see every part in 3D, run the engine on your computer with
+KiCad's 3D models installed.
 
 The container has the network, which the parts lookup needs. MOLDA does not narrow it to one address: pino's engine only
 calls jlcsearch, and the container could reach any address. Routing needs no network there.

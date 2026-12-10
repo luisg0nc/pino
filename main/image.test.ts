@@ -11,6 +11,11 @@ const text = (path: string): string => readFileSync(at(path), 'utf8')
 const FILE = text('../engine/Containerfile')
 const SOURCES = text('../engine/image/SOURCES')
 const KRT = text('../engine/src/pino_kernel/routing/krt.py')
+const MODELS_LIST = 'engine/image/3d-models.txt'
+const families = text(`../${MODELS_LIST}`)
+  .split('\n')
+  .map((line) => line.trim())
+  .filter((line) => line !== '' && !line.startsWith('#'))
 
 /** The Containerfile's instructions, a line each: continuations joined, comments and blank lines left out. */
 const instructions = FILE.replace(/\\\n/g, ' ')
@@ -83,7 +88,7 @@ describe('engine/Containerfile', () => {
   })
 
   test('works as any user: what it holds is readable by all', () => {
-    expect(FILE).toMatch(/chmod -R a\+rX \/opt\/venv \/opt\/krt \/licenses/)
+    expect(FILE).toMatch(/chmod -R a\+rX \/opt\/venv \/opt\/krt \/licenses \/usr\/share\/kicad\/3dmodels/)
   })
 
   test('installs KiCad 10 at one version, with its symbols and footprints and nothing it only recommends', () => {
@@ -92,9 +97,24 @@ describe('engine/Containerfile', () => {
     const install = instructions.find((line) => line.includes('kicad="${KICAD_VERSION}"'))!
     expect(install).toContain('--no-install-recommends')
     for (const name of ['kicad', 'kicad-symbols', 'kicad-footprints']) expect(install).toContain(`${name}="\${KICAD_VERSION}"`)
-    // The 3D models are over 3 GB: a board's 3D view in the container has no part bodies, as the docs say.
+    // All the 3D models are over 3 GB: none is installed whole (the common families are below).
     for (const run of named('RUN').filter((line) => line.includes('apt-get install'))) expect(run).not.toMatch(/kicad-packages3d|kicad-libraries/)
     expect(FILE).toMatch(/signed-by=\/etc\/apt\/keyrings\/kicad\.asc\]/)
+  })
+
+  test(`carries the 3D models of the common families listed in ${MODELS_LIST} alone, from KiCad's package at its version`, () => {
+    expect(families).toHaveLength(13)
+    expect(new Set(families).size).toBe(families.length)
+    for (const family of families) expect(family).toMatch(/^[A-Za-z0-9][A-Za-z0-9_.-]*$/)
+    expect(families).toEqual(expect.arrayContaining(['Resistor_SMD', 'Capacitor_SMD', 'LED_SMD', 'Package_TO_SOT_SMD']))
+    expect(named('COPY').join('\n')).toContain(`${MODELS_LIST} /tmp/3d-models.txt`)
+    const download = instructions.find((line) => line.includes('apt-get download'))!
+    expect(download).toContain('kicad-packages3d="${KICAD_VERSION}"')
+    // Only the .step files of each family listed: the .wrl files are another copy of the same bodies.
+    expect(download).toMatch(/\.3dshapes\/\*\.step/)
+    expect(named('COPY', last)).toContain('COPY --from=models /opt/3dmodels /usr/share/kicad/3dmodels')
+    // The readiness line names the list, so that a person can see which parts have bodies.
+    expect(text('./ready.ts')).toContain(MODELS_LIST)
   })
 
   test("carries the router the engine pins, where the engine is told to find it", () => {
@@ -113,7 +133,9 @@ describe('engine/Containerfile', () => {
     expect(SOURCES).toContain(digest)
     expect(SOURCES).toContain(commit)
     expect(SOURCES).toMatch(/apt-get source/)
-    expect(SOURCES).toContain('3D models are not in this image')
+    expect(SOURCES).toContain(`kicad-packages3d ${KICAD.exec(FILE)![0]!.split('=')[1]}`)
+    expect(SOURCES).toContain(MODELS_LIST)
+    expect(SOURCES).toMatch(/CC-BY-SA-4\.0/)
   })
 
   test('is built for amd64 alone, and says why another is refused', () => {

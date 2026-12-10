@@ -86,15 +86,18 @@ corrections pino applies haven't been checked there yet.
 
 On Linux with an x86-64 processor, MOLDA 1.2 or later can run pino's engine in a container instead, with Docker or
 Podman. Then you install neither KiCad nor uv, and nothing for the router. In the Toolkits room, choose "In a container"
-under pino and press "Get the image". The image is about 470 MB to download and takes about 1.7 GB on disk.
+under pino and press "Get the image". The image is about 580 MB to download and takes about 2.2 GB on disk.
 
-It holds KiCad 10.0.8's `kicad-cli` with its symbol and footprint libraries, from KiCad's own packages for Ubuntu 24.04,
+It holds KiCad 10.0.8's `kicad-cli` with its symbol and footprint libraries and the 3D models of common parts, from
+KiCad's own packages for Ubuntu 24.04,
 the router pino pins (KiCadRoutingTools 0.17.7 with its Python packages and prebuilt core), and the engine's Python
 environment. It holds none of pino's code: MOLDA runs the engine from the toolkit's folder, as it does on your computer.
 In the container the engine runs as you and sees the project, the toolkit and its own folders.
 
-KiCad's 3D models are not in the image, since they take over 3 GB. In the container a board's 3D view has the board,
-its copper and its silkscreen but no part bodies, and the Toolkits room says so on pino's "KiCad 3D models" line.
+All of KiCad's 3D models take over 3 GB, so the image has only 13 common families of them, which
+[engine/image/3d-models.txt](engine/image/3d-models.txt) lists: SMD passives and LEDs, fuses, common IC packages, pin
+headers, USB connectors, buttons and crystals. In the container a part of another family has no body in a board's 3D
+view, and pino's "KiCad 3D models" line in the Toolkits room says so.
 
 The container has the network, for the parts lookup. MOLDA gives it the whole network: the engine only calls
 jlcsearch.tscircuit.com, but the container could reach any address.
@@ -235,6 +238,6 @@ is the guide to the contract between a toolkit and MOLDA.
 ## Licence
 
 Apache-2.0. See [LICENSE](LICENSE). The engine has code ported from other projects, and their notices are in
-[engine/NOTICE](engine/NOTICE). The engine's image carries KiCad (GPL-3.0), KiCad's libraries (CC-BY-SA-4.0 with
-KiCad's exception) and the router (MIT), each as it was built by its makers, with their licences and where their
-source is.
+[engine/NOTICE](engine/NOTICE). The engine's image carries KiCad (GPL-3.0), KiCad's libraries and some of its 3D
+models (CC-BY-SA-4.0 with KiCad's exception) and the router (MIT), each as it was built by its makers, with their
+licences and where their source is.

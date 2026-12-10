@@ -307,7 +307,7 @@ describe('activate', () => {
       expect(host.sync).toHaveBeenCalledWith({ project: 'engine' }, expect.any(Function), expect.any(AbortSignal))
     })
 
-    it("once the image is here, asks the engine in it, and says that it has no 3D models", async () => {
+    it("once the image is here, asks the engine in it, and says which parts have 3D models", async () => {
       const host = contained()
       const checks = await host.check()
       expect(checks.map((one) => [one.id, one.ok])).toEqual([

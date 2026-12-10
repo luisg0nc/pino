@@ -28,6 +28,6 @@
     "image": "ghcr.io/luisg0nc/pino-engine",
     "digests": { "linux/amd64": "sha256:0000000000000000000000000000000000000000000000000000000000000000" },
     "network": true,
-    "megabytes": 473
+    "megabytes": 580
   }
 }

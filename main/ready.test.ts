@@ -301,7 +301,7 @@ describe('checkReady in a container', () => {
   }
   const contained = (over: Partial<ReadyDeps> = {}): ReadyDeps =>
     deps({ uv: { found: false }, environment: notMade, container: [docker, image], version: async () => ({ kicad_cli: '10.0.8', libraries: { KICAD10_SYMBOL_DIR: '/usr/share/kicad/symbols' } }), ...over })
-  const models = { id: 'models', label: 'KiCad 3D models', ok: true, found: 'not in the image, so a board in 3D has no part bodies' }
+  const models = { id: 'models', label: 'KiCad 3D models', ok: true, found: "for the common parts alone, the families in pino's engine/image/3d-models.txt: other parts have no body in 3D" }
 
   it('asks nothing of uv or of an environment of its own, and finds the engine, KiCad, its libraries and the router in the image', async () => {
     expect(await checkReady(contained())).toStrictEqual([
