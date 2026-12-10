@@ -1,0 +1,16 @@
+# The families of KiCad's 3D models the engine's image carries: the .step files of each, from KiCad's package
+# kicad-packages3d at the image's KiCad version. A part whose footprint is of another family has no body in 3D in the
+# image. All the families are over 3 GB; these are about 560 MB on disk and about 106 MB more to download.
+Button_Switch_SMD
+Capacitor_SMD
+Connector_PinHeader_2.54mm
+Connector_USB
+Crystal
+Diode_SMD
+Fuse
+Inductor_SMD
+LED_SMD
+Package_DFN_QFN
+Package_SO
+Package_TO_SOT_SMD
+Resistor_SMD

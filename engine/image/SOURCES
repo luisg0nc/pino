@@ -1,0 +1,57 @@
+The image of pino's engine, and where the source of each program in it is
+
+This image is an aggregate. pino's own code is not in it: MOLDA mounts the toolkit's folder and runs the engine from
+there. Each program below is carried as its makers built it, unchanged, and runs as a program of its own.
+
+The base image
+
+  ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+  Canonical's image of Ubuntu 24.04, by its digest.
+
+KiCad 10.0.8, GPL-3.0-or-later: /licenses/GPL-3.0
+
+  The Ubuntu package kicad 10.0.8~ubuntu24.04.1, from KiCad's package archive for Ubuntu
+  (https://launchpad.net/~kicad/+archive/ubuntu/kicad-10.0-releases). Only kicad-cli is run. Who holds the copyright
+  of each part is in /licenses/kicad-copyright.txt.
+  Source: the same archive's source package, kicad 10.0.8~ubuntu24.04.1:
+    https://launchpad.net/~kicad/+archive/ubuntu/kicad-10.0-releases/+packages
+  and KiCad's repository: https://gitlab.com/kicad/code/kicad, tag 10.0.8.
+
+KiCad's symbol, footprint and 3D model libraries 10.0.8, CC-BY-SA-4.0 with KiCad's library exception:
+/licenses/kicad-libraries.md, with the licence's text at /licenses/CC-BY-SA-4.0
+
+  The Ubuntu packages kicad-symbols and kicad-footprints 10.0.8~ubuntu24.04.1, from the same archive, under
+  /usr/share/kicad. The exception lets a board made with them be shared under any terms.
+  Source: the same archive's source packages, and https://gitlab.com/kicad/libraries/kicad-symbols and
+  https://gitlab.com/kicad/libraries/kicad-footprints, each at tag 10.0.8.
+  Of the 3D models, only the .step files of the families engine/image/3d-models.txt lists (in pino's repository), from
+  the package kicad-packages3d 10.0.8~ubuntu24.04.1 of the same archive, under /usr/share/kicad/3dmodels, whose VERSION
+  file says the package's version. Their source: the archive's source package kicad-library-packages3d, and
+  https://gitlab.com/kicad/libraries/kicad-packages3D at tag 10.0.8.
+
+KiCadRoutingTools 0.17.7, MIT: /licenses/KiCadRoutingTools.txt
+
+  The router pino runs, under /opt/krt: its source at commit bc48cce8ac603d5300b24eebddd993098a20d0e4 (tag v0.17.7)
+  of https://github.com/drandyhaas/KiCadRoutingTools, and the prebuilt core grid_router-linux-x86_64.so of that
+  release, each checked by the SHA-256 pino keeps for it. Its Python packages, numpy, scipy and shapely, are in
+  /opt/krt/venv, as pino's engine/src/pino_kernel/routing/krt-requirements.txt pins them by their wheels' hashes.
+
+The Python packages
+
+  The router's, each with its version in python-packages.txt, from PyPI: the source of each is on its page there,
+  https://pypi.org/project/<name>/<version>/, and its licence is in its folder <name>-<version>.dist-info under
+  /opt/krt/venv/lib/python3.12/site-packages. The engine's own environment, /opt/venv, holds no package: the engine
+  needs only Python's own library.
+
+The Ubuntu packages
+
+  Every Debian package in the image, with its version and its source package's name and version, is in packages.txt.
+  Its licence is in /usr/share/doc/<package>/copyright. Python, git's libraries, GTK, wxWidgets and Open CASCADE, which
+  kicad-cli loads, are among them. The source of each, by the source package's name and version in packages.txt:
+
+    apt-get source <source package>=<version>
+
+  from Ubuntu's archive (https://launchpad.net/ubuntu/+source/<source package>), or for kicad, kicad-symbols and
+  kicad-footprints from KiCad's archive, as above.
+
+GPL-2.0 is at /licenses/GPL-2.0. To ask for any of these sources, open an issue at https://github.com/luisg0nc/pino.

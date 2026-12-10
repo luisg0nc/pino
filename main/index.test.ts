@@ -21,7 +21,7 @@ type Action = Parameters<MainHost['readiness']['onAction']>[1]
 type Python = Parameters<MainHost['engine']['python']>[0]
 
 /** The part of a host that activating uses. Its `python` runs the stand-in engine, as the app runs the real one. */
-function fakeHost(env: Record<string, string> = {}, made = true) {
+function fakeHost(env: Record<string, string> = {}, made = true, engineOver: Partial<MainHost['engine']> = {}) {
   const folder = mkdtempSync(join(root, 'host-'))
   const log = join(folder, 'log.jsonl')
   const cache = join(folder, 'cache')
@@ -74,7 +74,8 @@ function fakeHost(env: Record<string, string> = {}, made = true) {
       },
       uv: async () => ({ found: true, version: '0.9.1' }),
       environment: async () => ({ made, current: made, dir: folder }),
-      sync
+      sync,
+      ...engineOver
     }
   } as unknown as MainHost
   activate(host)
@@ -280,6 +281,75 @@ describe('activate', () => {
     await checking
     await gone(host.processes)
   }, 20_000)
+
+  describe('in a container', () => {
+    const image = { ref: `ghcr.io/luisg0nc/pino-engine@sha256:${'0'.repeat(64)}`, megabytes: 600 }
+    const contained = (env: Record<string, string> = {}, here = true) => {
+      const uv = vi.fn(async () => ({ found: true, version: '0.9.1' }))
+      const host = fakeHost(env, here, {
+        where: () => 'container',
+        runtime: async () => ({ found: true, kind: 'docker', version: '29.8.1', usable: true }),
+        uv,
+        environment: async () =>
+          (here ? { made: true, current: true, dir: '/nowhere', image } : { made: false, current: false, dir: '/nowhere', problem: 'The image is not here yet: press Get the image.', image }) as never
+      })
+      return { ...host, uv }
+    }
+
+    it('asks for Docker and the image in place of uv, and gets the image with the same action', async () => {
+      const host = contained({}, false)
+      const checks = await host.check()
+      expect(checks.map((one) => one.id)).toEqual(['container', 'image', 'environment', 'environment-current', 'kicad', 'libraries', 'router'])
+      expect(checks[1]).toMatchObject({ ok: false, setup: true, action: { id: MAKE, label: 'Get the image, about 600 MB' } })
+      expect(host.uv).not.toHaveBeenCalled()
+      expect(host.processes).toHaveLength(0)
+      await host.actions.get(MAKE)!(() => {}, new AbortController().signal)
+      expect(host.sync).toHaveBeenCalledWith({ project: 'engine' }, expect.any(Function), expect.any(AbortSignal))
+    })
+
+    it("once the image is here, asks the engine in it, and says which parts have 3D models", async () => {
+      const host = contained()
+      const checks = await host.check()
+      expect(checks.map((one) => [one.id, one.ok])).toEqual([
+        ['container', true],
+        ['image', true],
+        ['environment', true],
+        ['environment-current', true],
+        ['kicad', true],
+        ['libraries', true],
+        ['models', true],
+        ['router', true]
+      ])
+      expect(checks.find((one) => one.id === 'router')).not.toHaveProperty('action')
+      await gone(host.processes)
+    })
+
+    it('installs no router: the one in the image is the one pino runs', async () => {
+      const host = contained()
+      await expect(host.actions.get(ROUTER)!(() => {}, new AbortController().signal)).rejects.toThrow("The router came with the engine's image")
+      expect(host.runs()).not.toContainEqual(expect.arrayContaining(['install']))
+    })
+
+    it('starts no engine again by itself once one has gone: MOLDA ends one at the close of the project it sees', async () => {
+      const host = contained()
+      expect((await buildOf(host)).ok).toBe(true)
+      expect(host.processes).toHaveLength(1)
+      await host.processes[0]!.dispose()
+      await new Promise((done) => setTimeout(done, 300))
+      expect(host.processes).toHaveLength(1)
+      expect((await buildOf(host, 2)).ok).toBe(true)
+      expect(host.processes).toHaveLength(2)
+    })
+  })
+
+  it('on this computer starts the engine that builds again at once when it has gone', async () => {
+    const host = fakeHost()
+    expect((await buildOf(host)).ok).toBe(true)
+    await host.processes[0]!.dispose()
+    await expect.poll(() => host.processes.length).toBe(2)
+    await deactivate()
+    await gone(host.processes)
+  })
 
   it('hears of the stand-in engine of a test of the app only under MOLDA_TEST', async () => {
     vi.stubEnv('MOLDA_PINO_KERNEL', FAKE)

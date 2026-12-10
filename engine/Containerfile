@@ -1,0 +1,105 @@
+# The image pino's engine may run in, for a person who chooses "In a container" in MOLDA's Toolkits room. It holds
+# KiCad 10 (kicad-cli with its symbol and footprint libraries, from KiCad's own package archive for Ubuntu 24.04), the
+# engine's Python environment at /opt/venv made from uv.lock, the router pino pins (KiCadRoutingTools with its own
+# environment and prebuilt core, at /opt/krt), and the licences with where each program's source is.
+#
+# It holds none of the engine's code: MOLDA mounts the toolkit's folder and runs the engine from there, so a fix to the
+# engine needs no new image. The router is put in place by the engine's own `router install` in a stage that is thrown
+# away, so the image's router is the one engine/src pins, checked by the same hashes. It has no entrypoint and no user of
+# its own: MOLDA runs it as the person, with a HOME of its own, and the engine finds KiCad in /usr/share/kicad by itself.
+#
+# Of KiCad's 3D models, which are over 3 GB, only the common families engine/image/3d-models.txt lists are in it: a part
+# of another family has no body in a board's 3D view.
+#
+# Built from the repository's root, with the hash of the lock it is made from:
+#
+#   docker build -f engine/Containerfile --build-arg LOCK_SHA256="$(sha256sum engine/uv.lock | cut -d' ' -f1)" .
+#
+# For amd64 only: the router's prebuilt core has no build for Linux on arm64.
+
+# KiCad's version, of its programs, its libraries and its 3D models alike.
+ARG KICAD_VERSION=10.0.8~ubuntu24.04.1
+
+FROM ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391 AS base
+ENTRYPOINT []
+RUN arch="$(dpkg --print-architecture)" \
+ && if [ "$arch" != amd64 ]; then echo "pino's image is for amd64 only, not $arch: the router's core has no build for it" >&2; exit 1; fi
+# KiCad's package archive for Ubuntu, signed by the key in engine/image (fingerprint FDA854F61C4D0D9572BB95E5245D5502FAD7A805).
+COPY engine/image/kicad-ppa.asc /etc/apt/keyrings/kicad.asc
+ARG KICAD_VERSION
+# kicad-cli and the two libraries the engine reads, with none of what KiCad's package only recommends: not all the 3D
+# models, no manual, no demos. Python for the environments. The fonts' cache is made once here, for every user.
+RUN echo "deb [signed-by=/etc/apt/keyrings/kicad.asc] https://ppa.launchpadcontent.net/kicad/kicad-10.0-releases/ubuntu noble main" \
+      > /etc/apt/sources.list.d/kicad.list \
+ && apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates \
+ && apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      python3 kicad="${KICAD_VERSION}" kicad-symbols="${KICAD_VERSION}" kicad-footprints="${KICAD_VERSION}" \
+ && fc-cache \
+ && rm -rf /var/lib/apt/lists/*
+
+# uv, at the version MOLDA pins, for the two stages that make an environment. It stays out of the image.
+FROM base AS uv
+ARG UV_VERSION=0.13.10
+ADD --checksum=sha256:5597970380083a340b7983af05a84824b4db1c62b7059c796935b7fd6dc95fd2 https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/uv-x86_64-unknown-linux-musl.tar.gz /tmp/uv.tar.gz
+RUN tar -xzf /tmp/uv.tar.gz -C /usr/local/bin --strip-components=1 uv-x86_64-unknown-linux-musl/uv
+
+# The engine's environment, from the lock alone. The engine needs nothing outside Python's own library, so only the
+# interpreter is in it: the tests' packages are left out.
+FROM uv AS venv
+COPY engine/pyproject.toml engine/uv.lock /opt/engine/
+ARG LOCK_SHA256
+RUN echo "${LOCK_SHA256}  /opt/engine/uv.lock" | sha256sum -c - \
+ && cd /opt/engine \
+ && UV_PROJECT_ENVIRONMENT=/opt/venv UV_PYTHON=/usr/bin/python3 UV_PYTHON_DOWNLOADS=never UV_NO_CACHE=1 UV_COMPILE_BYTECODE=1 \
+      uv sync --frozen --no-install-project --no-dev
+
+# The router, as "Install the router" puts it in a cache folder: the source at its pinned commit and checked by its
+# hash, numpy, scipy and shapely by their wheels' hashes, the prebuilt core by its hash, and the router started once.
+FROM uv AS router
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends git \
+ && rm -rf /var/lib/apt/lists/*
+COPY engine/src /opt/engine/src
+RUN PYTHONPATH=/opt/engine/src UV_PYTHON_DOWNLOADS=never python3 -m pino_kernel.cli router install --cache /opt/router \
+ && mv /opt/router/krt/bc48cce8ac60 /opt/krt \
+ && rm -rf /opt/krt/src/.git
+
+# The 3D models of the families listed, taken from KiCad's package of them at KiCad's version, which apt checks against
+# the archive's signed index. The package itself is thrown away with the stage.
+FROM base AS models
+ARG KICAD_VERSION
+COPY engine/image/3d-models.txt /tmp/3d-models.txt
+RUN apt-get update \
+ && cd /tmp && apt-get download kicad-packages3d="${KICAD_VERSION}" \
+ && grep -v -e '^#' -e '^$' /tmp/3d-models.txt | sed 's|.*|./usr/share/kicad/3dmodels/&.3dshapes/*.step|' > /tmp/patterns \
+ && mkdir /tmp/deb && dpkg-deb --fsys-tarfile /tmp/kicad-packages3d_*.deb | tar -x -C /tmp/deb --wildcards -T /tmp/patterns \
+ && mv /tmp/deb/usr/share/kicad/3dmodels /opt/3dmodels \
+ && for family in $(grep -v -e '^#' -e '^$' /tmp/3d-models.txt); do ls /opt/3dmodels/"$family".3dshapes/*.step > /dev/null; done \
+ && dpkg-deb -f /tmp/kicad-packages3d_*.deb Version > /opt/3dmodels/VERSION \
+ && rm -rf /tmp/deb /tmp/*.deb /var/lib/apt/lists/*
+
+FROM base
+COPY --from=venv /opt/venv /opt/venv
+COPY --from=models /opt/3dmodels /usr/share/kicad/3dmodels
+COPY --from=router /opt/krt /opt/krt
+COPY engine/image/SOURCES /licenses/SOURCES
+# KiCad's package of its libraries carries no licence, so the libraries' own, at their tag, and the text it names.
+ADD --checksum=sha256:45d2bce75e5a4208f5afb01b8fb2c406e700371c4fe2b5f5cd5c443d46db4d8f https://gitlab.com/kicad/libraries/kicad-symbols/-/raw/10.0.8/LICENSE.md /licenses/kicad-libraries.md
+ADD --checksum=sha256:28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5 https://creativecommons.org/licenses/by-sa/4.0/legalcode.txt /licenses/CC-BY-SA-4.0
+# The engine finds this router in place of one in its cache folder, and installs none.
+ENV PINO_KRT_DIR=/opt/krt/src PINO_KRT_PYTHON=/opt/krt/venv/bin/python
+# The licence texts, and the packages the image holds with their versions, for SOURCES to point at.
+RUN cp /usr/share/common-licenses/GPL-3 /licenses/GPL-3.0 \
+ && cp /usr/share/common-licenses/GPL-2 /licenses/GPL-2.0 \
+ && cp /usr/share/doc/kicad/copyright /licenses/kicad-copyright.txt \
+ && cp /opt/krt/src/LICENSE /licenses/KiCadRoutingTools.txt \
+ && dpkg-query -W -f '${Package} ${Version} ${source:Package} ${source:Version}\n' > /licenses/packages.txt \
+ && /opt/krt/venv/bin/python -c 'import importlib.metadata as m; print("\n".join(sorted(f"{d.name} {d.version}" for d in m.distributions())))' \
+      > /licenses/python-packages.txt \
+ && chmod -R a+rX /opt/venv /opt/krt /licenses /usr/share/kicad/3dmodels
+ARG LOCK_SHA256
+LABEL me.luisg.molda.lock="${LOCK_SHA256}" \
+      org.opencontainers.image.source="https://github.com/luisg0nc/pino" \
+      org.opencontainers.image.description="The engine of pino, a toolkit for MOLDA: its Python environment, KiCad 10 with its symbol and footprint libraries and the 3D models of common parts, and its router"
