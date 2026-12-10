@@ -14,19 +14,31 @@
 //
 // The run has a home of its own in its temporary folder, so that nothing is written to the person's. PINO_KEEP=1 leaves
 // that folder behind, to look at.
+//
+// With `--image <image>` it runs the engine in its image instead, each process in a container of its own, as MOLDA
+// does where the person chose "In a container": as this user, the toolkit's folder and the board's folder read-only,
+// the build, storage and cache folders read-write, each at its own path, and the network only where `toolkit.json`
+// asks for it. It needs no environment and no KiCad on this computer: those of the image are used. Docker runs it, or
+// Podman with PINO_RUNTIME=podman. Build the image first, from the repository's root:
+//
+//   docker build -f engine/Containerfile --build-arg LOCK_SHA256="$(sha256sum engine/uv.lock | cut -d' ' -f1)" -t pino-engine:dev .
+//   node test/real-build.mjs --image pino-engine:dev
 
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { readFileSync } from 'node:fs'
+import { copyFile, lstat, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { build as bundle } from 'esbuild'
+import { IMAGE_PYTHON, imageEngine, parseArgs } from './in-image.mjs'
 
 const toolkit = fileURLToPath(new URL('..', import.meta.url))
 const engine = join(toolkit, 'engine')
 const reference = join(engine, 'tests', 'fixtures', 'reference')
-assert(process.env.UV_PROJECT_ENVIRONMENT, 'set UV_PROJECT_ENVIRONMENT to the environment made for this check')
+const options = parseArgs(process.argv.slice(2))
+assert(options.image || process.env.UV_PROJECT_ENVIRONMENT, 'set UV_PROJECT_ENVIRONMENT to the environment made for this check, or give --image')
 
 const work = await mkdtemp(join(tmpdir(), 'molda-pino-real-build-'))
 const home = join(work, 'home')
@@ -47,11 +59,18 @@ async function load() {
 }
 const { EngineClient, runEngine, boardKind, boardDiff, gltfOf, testEngine } = await load()
 
-// As `host.engine.python` answers it with `sync: false`.
-const spec = (...args) => ({
-  command: ['uv', 'run', '--no-sync', '--project', engine, 'python', '-m', 'pino_kernel.cli', ...args],
-  env: { UV_PROJECT_ENVIRONMENT: process.env.UV_PROJECT_ENVIRONMENT, PYTHONPATH: join(engine, 'src'), UV_OFFLINE: '1' }
-})
+// As `host.engine.python` answers it with `sync: false`: natively, uv's run in the environment made for this check; in
+// the image, its own Python, with nothing of this computer's environment but what is passed on here.
+const spec = (...args) =>
+  options.image
+    ? {
+        command: [IMAGE_PYTHON, '-m', 'pino_kernel.cli', ...args],
+        env: { PYTHONPATH: join(engine, 'src'), ...(process.env.PINO_PARTS_OFFLINE ? { PINO_PARTS_OFFLINE: process.env.PINO_PARTS_OFFLINE } : {}) }
+      }
+    : {
+        command: ['uv', 'run', '--no-sync', '--project', engine, 'python', '-m', 'pino_kernel.cli', ...args],
+        env: { UV_PROJECT_ENVIRONMENT: process.env.UV_PROJECT_ENVIRONMENT, PYTHONPATH: join(engine, 'src'), UV_OFFLINE: '1' }
+      }
 
 /** Every file under a folder, with its size, by its path from it. */
 async function files(dir) {
@@ -100,27 +119,48 @@ function boundsOf(gltf, index, above = IDENTITY, box = [[Infinity, Infinity, Inf
   return box
 }
 
+// The folders MOLDA would mount, made before the first run: a mount of a folder that is not there would be made by the
+// runtime, as root.
+const folders = { store: join(work, 'store'), cache: join(work, 'cache') }
+const projectDir = join(work, 'project')
+for (const made of [...Object.values(folders), projectDir, join(work, 'out')]) await mkdir(made, { recursive: true })
+const manifest = JSON.parse(readFileSync(join(toolkit, 'toolkit.json'), 'utf8'))
+const image = options.image && {
+  runtime: process.env.PINO_RUNTIME === 'podman' ? 'podman' : 'docker',
+  image: options.image,
+  user: { uid: process.getuid(), gid: process.getgid() },
+  network: manifest.container?.network === true,
+  mounts: [
+    { path: toolkit.replace(/\/$/, ''), mode: 'ro' },
+    { path: projectDir, mode: 'ro' },
+    { path: join(work, 'out'), mode: 'rw' },
+    { path: folders.store, mode: 'rw' },
+    { path: folders.cache, mode: 'rw' }
+  ],
+  cache: folders.cache,
+  prefix: `pino-real-build-${process.pid}`
+}
+if (image) console.log(`in the image ${image.image}, with ${image.runtime}${image.network ? ', with the network' : ', with no network'}`)
+const engineHost = image ? imageEngine(testEngine, image) : testEngine
+
 const clients = []
 const client = () => {
-  const one = new EngineClient({ engine: testEngine, spec: () => spec('serve'), cwd: engine })
+  const one = new EngineClient({ engine: engineHost, spec: () => spec('serve'), cwd: engine })
   clients.push(one)
   return one
 }
 
 try {
-  const version = (await runEngine(testEngine, spec('version', '--cache', join(work, 'cache')), { cwd: engine, timeoutMs: 30_000 })).last
+  const version = (await runEngine(engineHost, spec('version', '--cache', folders.cache), { cwd: engine, timeoutMs: 30_000 })).last
   console.log('version:', JSON.stringify(version))
   assert(version.kicad_cli && version.libraries, 'KiCad 10 and its libraries are needed')
 
   // A board's folder, named by its item's id, as the app makes one.
-  const dir = join(work, 'project', 'ctl')
+  const dir = join(projectDir, 'ctl')
   await mkdir(dir, { recursive: true })
   for (const name of ['board.py', 'outline.json']) await copyFile(join(reference, name), join(dir, name))
   const item = { id: 'ctl', toolkit: 'pino', kind: 'board', dir }
-  const project = { id: 'real', dir: join(work, 'project'), name: 'real' }
-  const folders = { store: join(work, 'store'), cache: join(work, 'cache') }
-  // The cache is there already: `version` keeps KiCad's home in it.
-  for (const made of Object.values(folders)) await mkdir(made, { recursive: true })
+  const project = { id: 'real', dir: projectDir, name: 'real' }
 
   const asks = client()
   const kind = boardKind({
@@ -213,6 +253,17 @@ try {
 
   const written = (await files(home)).map(([name]) => name)
   console.log(`\nfiles written into the run's home: ${written.length ? written.join(', ') : 'none'}`)
+  if (image) {
+    // What the engine wrote in its containers is this user's, as MOLDA's `--user` makes it.
+    const others = []
+    for (const entry of await readdir(work, { recursive: true, withFileTypes: true })) {
+      const path = join(entry.parentPath, entry.name)
+      const { uid } = await lstat(path).catch(() => ({ uid: image.user.uid }))
+      if (uid !== image.user.uid) others.push(relative(work, path))
+    }
+    console.log(`files of another user: ${others.length ? others.slice(0, 10).join(', ') : 'none'}`)
+    assert.equal(others.length, 0, 'every file the engine wrote is the user its containers ran as')
+  }
   console.log('PASS')
 } finally {
   await Promise.all(clients.map((one) => one.dispose()))
