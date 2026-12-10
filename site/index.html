@@ -1,64 +1,304 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>pino is now a toolkit for MOLDA</title>
-<meta name="description" content="pino, the workbench for making circuit boards with Claude Code, is now a toolkit for MOLDA.">
 <meta name="color-scheme" content="light dark">
-<meta property="og:title" content="pino is now a toolkit for MOLDA">
-<meta property="og:description" content="The workbench for making circuit boards with Claude Code is now a toolkit for MOLDA.">
+<title>pino: circuit boards for MOLDA</title>
+<meta name="description" content="pino is a toolkit for MOLDA. Claude writes a circuit board in Python, and pino builds it into a KiCad project on your computer, runs the checks and routes it.">
+<meta property="og:title" content="pino: circuit boards for MOLDA">
+<meta property="og:description" content="Claude writes a circuit board in Python, and pino builds it into a KiCad project on your computer, runs the checks and routes it.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://pino.luisg.me/">
 <meta property="og:image" content="https://pino.luisg.me/assets/img/site-preview.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="1200">
-<meta property="og:image:alt" content="The pino mark, a chip seen from above with pin 1 in green, over the word pino">
+<meta property="og:image:alt" content="The pino logo, a chip seen from above, over the word pino">
 <meta name="twitter:card" content="summary">
-<link rel="icon" href="assets/pino.svg" type="image/svg+xml">
-<link rel="preload" href="assets/fonts/instrument-sans-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css">
-<script type="module" src="assets/site.js"></script>
+<link rel="icon" href="icons/pino.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/bench.css">
+<link rel="stylesheet" href="css/toolkit.css">
+<script src="js/toolkit.js" defer></script>
+<script src="js/bench.js" defer></script>
 </head>
-<body>
+<body id="top">
 <a class="skip" href="#main">Skip to the page</a>
 
 <header class="top">
-  <a class="brand" href="./" aria-label="pino, home"><img src="assets/pino.svg" alt="" width="32" height="32"><span>pino</span></a>
+  <a class="brand" href="#top"><img src="icons/pino.svg" alt="" width="32" height="32">pino</a>
+  <nav aria-label="Site">
+    <a href="https://molda.luisg.me/pino/">Manual</a>
+    <a href="https://molda.luisg.me/">MOLDA</a>
+    <a class="repo" href="https://github.com/luisg0nc/pino">Source</a>
+    <a class="btn primary" href="https://molda.luisg.me/install/">Get MOLDA</a>
+  </nav>
 </header>
 
 <main id="main">
+<div class="bench">
 
-<section class="hero" aria-labelledby="title">
-  <h1 id="title">pino is now a toolkit for MOLDA</h1>
-  <p class="lede">pino makes circuit boards. Each board is a Python file, and MOLDA builds it into a KiCad 10 project
-    and checks it each time it's saved. You say what you want and point at the board, and Claude does the work,
-    placement and routing included.</p>
-  <p class="actions">
-    <a class="button primary" href="https://molda.luisg.me/">Go to MOLDA</a>
-    <a class="button" href="https://molda.luisg.me/pino/">Read the pino manual</a>
-  </p>
-  <figure class="scene" data-scene>
-    <img class="scene-still" src="assets/pino.svg" alt="">
-  </figure>
-</section>
+  <!-- The stage: empty in the file. With motion allowed on a wide window the script moves every piece here and the
+       scroll takes the tool apart and puts it back. Without it, each piece stands beside its words below. -->
+  <div class="stage" aria-hidden="true"><div class="world"><svg class="cables"></svg></div></div>
+
+  <section class="chap first" data-chap="0">
+    <div class="copy">
+      <h1>pino builds the circuit board you describe.</h1>
+      <p class="lede">A toolkit for MOLDA. Describe the board in the chat and point at things. Claude writes it in Python, and pino builds it into a KiCad project on your computer, checks it and routes it.</p>
+      <p class="act"><a class="btn primary" href="https://molda.luisg.me/install/">Get MOLDA</a> <a class="btn" href="https://molda.luisg.me/pino/">Read the manual</a></p>
+      <p class="fine">For x86-64 Linux and Apple silicon Macs. Apache-2.0. Version 1.1.0.</p>
+    </div>
+    <p class="cue">Scroll, and the tool comes apart.</p>
+    <div class="slot">
+
+      <figure class="piece core" data-piece="board" style="--w:440px">
+        <div class="phead"><span class="pname">Board</span><code>led</code></div>
+        <svg class="window router" viewBox="0 0 400 170" role="img" aria-label="A drawing of the board from pino's manual, 30 by 20 mm: a two pin header, a resistor and an LED, joined by copper traces with 45 degree bends, and a via down to a ground pour on the back">
+          <rect class="glass" width="400" height="170" rx="12"/>
+          <g class="pcb" transform="translate(-10 -9) scale(1.16)">
+          <rect class="edge" x="24" y="22" width="186" height="124" rx="5"/>
+          <rect class="pour" x="28" y="26" width="178" height="116" rx="3"/>
+          <g class="silk"><text x="39.7" y="60" text-anchor="middle">J1</text><text x="98.4" y="47" text-anchor="middle">R1</text><text x="160.4" y="78" text-anchor="middle">D1</text><path d="M30.5 66V102M48.9 66V102"/></g>
+          <path class="rat" data-net="+5V" d="M39.7 76.1L95.3 59.2"/>
+          <path class="rat" data-net="LED_A" d="M101.5 59.2L155.8 91.9"/>
+          <path class="rat" data-net="GND" d="M165.1 91.9L39.7 91.9"/>
+          <path class="trace" data-net="+5V" d="M39.7 76.1L78.4 76.1L95.3 59.2"/>
+          <path class="trace" data-net="LED_A" d="M101.5 59.2L123.1 59.2L155.8 91.9"/>
+          <path class="trace" data-net="GND" d="M165.1 91.9L179 91.9"/>
+          <g class="pads">
+            <rect x="34.2" y="70.6" width="11" height="11" rx="1"/><circle cx="39.7" cy="91.9" r="5.5"/>
+            <rect x="93" y="57.2" width="4.6" height="4" rx=".6"/><rect x="99.2" y="57.2" width="4.6" height="4" rx=".6"/>
+            <rect x="153" y="89" width="5.6" height="5.8" rx=".8"/><rect x="162.3" y="89" width="5.6" height="5.8" rx=".8"/>
+          </g>
+          <g class="holes"><circle cx="39.7" cy="76.1" r="2.4"/><circle cx="39.7" cy="91.9" r="2.4"/></g>
+          <g class="via"><circle cx="179" cy="91.9" r="3.2"/><circle class="drill" cx="179" cy="91.9" r="1.3"/></g>
+          </g>
+          <g class="card">
+            <rect x="244" y="22" width="142" height="124" rx="12"/>
+            <text x="258" y="47" class="card-name">Routing</text>
+            <g data-row="+5V" class="routed"><circle cx="264" cy="69" r="4.5"/><text x="276" y="73">+5V</text></g>
+            <g data-row="LED_A" class="routed"><circle cx="264" cy="91" r="4.5"/><text x="276" y="95">LED_A</text></g>
+            <g data-row="GND" class="routed"><circle cx="264" cy="113" r="4.5"/><text x="276" y="117">GND</text><text x="276" y="133" class="card-sub">a pour, back</text></g>
+          </g>
+        </svg>
+        <p class="verdict"><span class="lamp"></span><span data-route-says>Routed: no open nets</span></p>
+        <p class="drawn">Drawn: the board is the manual's, the copper is a sketch of a route, not one pino made.</p>
+      </figure>
+
+    </div>
+  </section>
+
+  <section class="chap" data-chap="1">
+    <div class="copy">
+      <h2>A board is a file of Python.</h2>
+      <p>Claude writes <code>board.py</code>: what the parts are, how they are joined, and where they go. You say what the board is for, and Claude does the work, placement and routing included.</p>
+      <p>pino is not a PCB editor. You do not place parts or draw tracks by hand.</p>
+    </div>
+    <div class="slot">
+      <figure class="piece" data-piece="model" style="--w:330px">
+        <div class="phead"><span class="pname">board.py</span><span class="small">from the manual, shortened</span></div>
+<pre class="code"><code>b = Board(<s>"led"</s>, layers=2, outline=(30, 20))
+power = b.block(<s>"power"</s>, <s>"Power in and its light"</s>)
+j1 = power.path(<s>"J1"</s>, <s>"Connector_Generic:Conn_01x02"</s>, ...)
+r1 = power.path(<s>"R1"</s>, <s>"Device:R"</s>, <s>"1k"</s>, ...)
+d1 = power.shunt(<s>"D1"</s>, <s>"Device:LED"</s>, <s>"red"</s>, ...)
+
+b.supply(<s>"+5V"</s>, j1[1], r1[1], external=True)
+b.net(<s>"LED_A"</s>, r1[2], d1[<s>"A"</s>])
+b.gnd(j1[2], d1[<s>"K"</s>], external=True)
+b.place(j1, edge=<s>"left"</s>, center=True)
+b.zone(<s>"GND"</s>, layer=<s>"B.Cu"</s>)</code></pre>
+      </figure>
+    </div>
+  </section>
+
+  <section class="chap" data-chap="2">
+    <div class="copy">
+      <h2>A KiCad project on every save.</h2>
+      <p>Each save of the board's files makes a KiCad 10 project, with a schematic, a board and a 3D model. MOLDA shows all three.</p>
+      <p>A part you select stays selected across the schematic, the board and the 3D model.</p>
+    </div>
+    <div class="slot">
+      <figure class="piece" data-piece="views" data-view="1" style="--w:270px">
+        <div class="phead"><span class="pname">Views</span></div>
+        <div class="seg" data-views><span>Schematic</span><span class="on">Board</span><span>3D</span></div>
+        <svg class="art plate views-art" viewBox="0 0 240 110" role="img" aria-label="The same board as a schematic, as a board and in 3D, one at a time">
+          <g class="v v0"><path class="wire" d="M40 30H80M120 30H150V46M150 74V88H40M40 30V88"/><path class="sym" d="M80 24H120V36H80Z"/><path class="sym" d="M138 46H162L150 74Z M138 74H162"/><text x="100" y="20" text-anchor="middle">1k</text><text x="170" y="64">red</text><text x="22" y="62">5V</text></g>
+          <g class="v v1"><rect class="b-edge" x="40" y="14" width="160" height="84" rx="4"/><path class="b-cu" d="M58 52H90L104 38H122M128 38H146L170 62"/><rect class="b-pad" x="52" y="46" width="12" height="12" rx="1"/><circle class="b-pad" cx="58" cy="70" r="6"/><rect class="b-pad" x="120" y="35" width="5" height="5"/><rect class="b-pad" x="126" y="35" width="5" height="5"/><rect class="b-pad" x="167" y="59" width="6" height="6"/><rect class="b-pad" x="176" y="59" width="6" height="6"/></g>
+          <g class="v v2"><path class="d-top" d="M40 60L130 24L210 48L120 84Z"/><path class="d-side" d="M40 60L120 84V92L40 68Z"/><path class="d-front" d="M120 84L210 48V56L120 92Z"/><path class="d-part" d="M80 52L92 47L100 50L88 55Z"/><path class="d-part" d="M140 50L150 46L158 49L148 53Z"/><path class="d-pin" d="M56 58L66 54L72 56L62 60Z"/></g>
+        </svg>
+      </figure>
+    </div>
+  </section>
+
+  <section class="chap" data-chap="3">
+    <div class="copy">
+      <h2>Checked every time.</h2>
+      <p>KiCad's electrical and design rule checks run on each build, with pino's own beside them. Click a finding to go to its place on the board.</p>
+      <p>Claude does not waive a finding. If one cannot be fixed, it says that it stays and why, and whether to accept it is your call.</p>
+    </div>
+    <div class="slot">
+      <figure class="piece" data-piece="checks" style="--w:270px">
+        <div class="phead"><span class="pname">Checks</span></div>
+        <ul class="checks">
+          <li class="ran"><span class="lamp"></span>Electrical rules, KiCad's</li>
+          <li class="ran"><span class="lamp"></span>Design rules, KiCad's</li>
+          <li class="ran"><span class="lamp"></span>pino's own, whether JLC has each part among them</li>
+        </ul>
+        <p class="foot-line">Findings come as errors, warnings and notes.</p>
+      </figure>
+    </div>
+  </section>
+
+  <section class="chap" data-chap="4">
+    <div class="copy">
+      <h2>Point, don't describe.</h2>
+      <p>Select a part, a pin or a wire on the schematic, a part on the board or in 3D, or pin a note, and tell Claude what you want. What you picked goes with your next message.</p>
+    </div>
+    <div class="slot">
+      <figure class="piece picked" data-piece="point" style="--w:270px">
+        <svg class="art plate pick" viewBox="0 0 240 90" role="img" aria-label="The schematic with the LED picked">
+          <path class="wire" d="M30 26H70M110 26H150V38M150 66V76H30M30 26V76"/><path class="sym" d="M70 20H110V32H70Z"/>
+          <path class="sym picked-part" d="M138 38H162L150 66Z M138 66H162"/>
+          <text x="170" y="56">D1</text>
+        </svg>
+        <p class="said-to"><span class="sel"><code>D1</code></span> make the LED green</p>
+      </figure>
+    </div>
+  </section>
+
+  <section class="chap" data-chap="5">
+    <div class="copy">
+      <h2>It can route the board.</h2>
+      <p>Press "Install the router" once and pino routes in the background, with KiCadRoutingTools. You can keep chatting while it works.</p>
+      <p>It may not finish a dense board, and Claude then finishes the rest. It routes a USB pair as a pair, but checks no impedance.</p>
+    </div>
+    <div class="slot">
+      <figure class="piece" data-piece="routing" style="--w:270px; --done: 1">
+        <div class="phead"><span class="pname">Routing</span><span class="small" data-route-pct>Done</span></div>
+        <div class="progress"><i></i></div>
+        <table class="tbl words">
+          <tr><th scope="row">While it runs</th><td>its progress</td></tr>
+          <tr><th scope="row">After</th><td>open nets and rule errors</td></tr>
+          <tr><th scope="row">Always</th><td>the board's size and counts</td></tr>
+        </table>
+      </figure>
+    </div>
+  </section>
+
+  <section class="chap" data-chap="6">
+    <div class="copy">
+      <h2>Hold it to the brief.</h2>
+      <p>A requirement in the project's brief can hold the board's outline to a size. pino's "Fits within" compares its width and height after every good build.</p>
+      <p>Give measured sizes, part numbers or datasheet values rather than descriptions: a number can be checked, a description cannot.</p>
+    </div>
+    <div class="slot">
+      <figure class="piece check" data-piece="check" style="--w:290px">
+        <div class="entry" data-state="passing">
+          <p class="on-what"><span class="lamp"></span>Requirement on <code>led</code></p>
+          <p class="said">Fits within 30 x 20 mm</p>
+          <p class="verdict-line passing">Passing, 30 x 20 mm within 30 x 20 mm</p>
+          <p class="verdict-line unchecked">Not checked yet: the board is building</p>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="chap" data-chap="7">
+    <div class="copy">
+      <h2>Parts from JLC, and the files to order.</h2>
+      <p>pino looks up and searches JLC parts, with their stock and price, over the network. Every build checks the assembled parts again, so a part JLC does not have or cannot supply is a finding.</p>
+      <p>It exports what a board maker asks for. For JLCPCB that is the Gerbers and drill files, the bill of materials, the placement file and a README that says what to upload.</p>
+    </div>
+    <div class="slot">
+      <figure class="piece" data-piece="parts" style="--w:280px">
+        <div class="phead"><span class="pname">Parts</span><span class="small">from the manual's board</span></div>
+        <table class="cmp parts">
+          <thead><tr><th></th><th scope="col">LCSC</th><th scope="col">Package</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">R1, 1k</th><td>C11702</td><td>0402</td></tr>
+            <tr><th scope="row">D1, red LED</th><td>C2286</td><td>0603</td></tr>
+          </tbody>
+        </table>
+        <ul class="files"><li>Gerbers</li><li>drill files</li><li>BOM</li><li>placement</li><li>README</li></ul>
+      </figure>
+    </div>
+  </section>
+
+  <section class="chap" data-chap="8">
+    <div class="copy">
+      <h2>pino orders nothing.</h2>
+      <p>It is made for boards of 2 or 4 copper layers within JLCPCB's limits.</p>
+      <p>Before you pay, check every part's position and rotation in JLC's placement preview: the rotation corrections pino applies have not been checked there yet.</p>
+      <p class="fine">With only an LCSC number, pino picks the KiCad symbol and footprint for the parts it knows, mostly plain resistors, capacitors and LEDs. For any other part, check the pins against the datasheet.</p>
+    </div>
+    <div class="slot">
+      <figure class="piece check" data-piece="order" style="--w:290px">
+        <div class="entry" data-state="unchecked">
+          <p class="on-what"><span class="lamp"></span>Before you order</p>
+          <p class="said">Each part's rotation in JLC's preview</p>
+          <p class="verdict-line unchecked">Yours to check: pino has not</p>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="chap end" data-chap="9">
+    <div class="copy">
+      <h2>Plug it into MOLDA.</h2>
+      <p>pino is one of MOLDA's toolkits, and comes with the MOLDA package. Open the Toolkits room, press "Make it now" under pino, and ask for a board.</p>
+      <ul class="needs">
+        <li><b>MOLDA</b>, on x86-64 Linux or an Apple silicon Mac, with Claude Code signed in.</li>
+        <li><b>KiCad 10</b>, with <code>kicad-cli</code> and its symbol and footprint libraries, which you install.</li>
+        <li><b>The router</b>, if you want routing. pino downloads it when you ask, and that needs git.</li>
+        <li><b>A network connection</b> to look up JLC parts.</li>
+      </ul>
+      <p class="act"><a class="btn primary" href="https://molda.luisg.me/install/">Get MOLDA</a> <a class="btn" href="https://molda.luisg.me/pino/">Read the manual</a> <a class="btn" href="https://github.com/luisg0nc/pino">See the source</a></p>
+    </div>
+    <div class="slot">
+      <figure class="piece socket" data-piece="molda" style="--w:260px">
+        <span class="molda-word">MOLDA</span>
+        <span class="jack" aria-hidden="true"><i></i></span>
+      </figure>
+    </div>
+  </section>
+
+</div>
 
 <section class="old" id="run" aria-labelledby="old-title">
-  <h2 id="old-title">Still using the old pino app?</h2>
-  <p>The standalone app gets no more updates. Its last release is on GitHub, under the tag
-    <code>standalone-final</code>.</p>
-  <p><a href="https://github.com/luisg0nc/pino/releases/tag/standalone-final">Get the last release of the old app</a></p>
-  <p>You can still read
-    <a href="https://github.com/luisg0nc/pino/blob/standalone-final/README.md">the README for that version</a>.</p>
+  <div>
+    <h2 id="old-title">Still using the old pino app?</h2>
+    <p>The standalone app gets no more updates. Its last release is on GitHub, under the tag <code>standalone-final</code>.</p>
+    <p><a href="https://github.com/luisg0nc/pino/releases/tag/standalone-final">Get the last release of the old app</a>, or read <a href="https://github.com/luisg0nc/pino/blob/standalone-final/README.md">the README for that version</a>.</p>
+  </div>
 </section>
 
+<!-- kin -->
+<section class="kin" aria-labelledby="kin-h">
+  <h2 id="kin-h">One bench, four toolkits.</h2>
+  <p>Each of MOLDA's toolkits has a page like this one. They keep MOLDA's ground and type, and each brings one colour and one drawn line of its own.</p>
+  <ul class="kin-row">
+    <li><a class="kin-tile" href="https://torno.luisg.me/" style="--tk:#1D46B8">
+      <svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" rx="16"/><g class="motif"><path d="M14 64H40V44H66V30H118V44H146"/><path d="M14 72H44V52H70V38H114V52H146"/><path d="M14 80H48V60H74V46H110V60H146"/></g></svg>
+      <b>torno</b><span>Parts, written in Python.</span><small>torno.luisg.me</small></a></li>
+    <li><span class="kin-tile" aria-current="page" style="--tk:#17663A">
+      <svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" rx="16"/><g class="motif"><path d="M12 22H60L84 46H148"/><path d="M12 40H50L74 64H148"/><path d="M12 58H38L56 76H100"/></g><g class="dots"><circle cx="148" cy="46" r="5"/><circle cx="148" cy="64" r="5"/><circle cx="100" cy="76" r="5"/></g></svg>
+      <b>pino</b><span>Circuit boards, built with KiCad.</span><small>This page</small></span></li>
+    <li><a class="kin-tile" href="https://limite.luisg.me/" style="--tk:#B93A1E">
+      <svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" rx="16"/><g class="motif"><path d="M20 14V76"/><path d="M28 30C70 30 110 36 146 48"/><path d="M28 40C68 41 106 47 146 58"/><path d="M28 50C66 52 104 58 140 68"/><path d="M28 60C60 62 92 68 120 76"/></g></svg>
+      <b>limite</b><span>Strength checks of torno parts.</span><small>limite.luisg.me</small></a></li>
+    <li><a class="kin-tile" href="https://tunel.luisg.me/" style="--tk:#1F5F8B">
+      <svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" rx="16"/><g class="motif"><path d="M10 26C50 26 60 16 80 16C100 16 110 26 150 26"/><path d="M10 44C46 44 56 32 80 32C104 32 114 44 150 44"/><path d="M10 62C46 62 60 72 80 72C100 72 114 62 150 62"/></g><g class="dots"><circle cx="80" cy="52" r="9"/></g></svg>
+      <b>tunel</b><span>Air round torno parts and through them.</span><small>tunel.luisg.me</small></a></li>
+    <li><a class="kin-tile molda" href="https://molda.luisg.me/">
+      <svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" rx="16"/><g class="dots"><circle cx="32" cy="27" r="3"/><circle cx="56" cy="27" r="3"/><circle cx="80" cy="27" r="3"/><circle cx="104" cy="27" r="3"/><circle cx="128" cy="27" r="3"/><circle cx="32" cy="63" r="3"/><circle cx="56" cy="63" r="3"/><circle cx="104" cy="63" r="3"/><circle cx="128" cy="63" r="3"/></g><g class="motif"><path d="M32 45H66Q80 45 80 59V63"/></g></svg>
+      <b>MOLDA</b><span>The workbench they plug into.</span><small>molda.luisg.me</small></a></li>
+  </ul>
+</section>
+<!-- /kin -->
 </main>
 
 <footer class="foot">
-  <p>pino is open source under the
-    <a href="https://github.com/luisg0nc/pino/blob/main/LICENSE">Apache-2.0</a> licence.
-    <a href="https://github.com/luisg0nc/pino">Source on GitHub</a></p>
-  <p>The Claude Code mascot is Anthropic’s. MOLDA is not affiliated with Anthropic.</p>
+  <p>pino is a toolkit for <a href="https://molda.luisg.me/">MOLDA</a>. Apache-2.0. Source on <a href="https://github.com/luisg0nc/pino">github.com/luisg0nc/pino</a>.</p>
+  <p>KiCad is a program of its own, which you install. pino runs it.</p>
 </footer>
 </body>
 </html>
