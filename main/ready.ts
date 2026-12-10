@@ -3,6 +3,11 @@
 // the router are the person's actions: nothing else ever fetches either. This also holds what the router's action does.
 // Two checks are optional: the router's, which only the tools that name it in `needs` stop for, and whether the
 // environment was made from the lock there is now, which stops nothing, as the engine may still run in an older one.
+//
+// Where the person chose to run the engine in a container (since MOLDA 1.2), uv and the environment are not asked about:
+// the SDK's checks say whether Docker or Podman answers and whether the image is here, the action that makes the
+// environment gets the image, and KiCad, its libraries and the router are the image's, asked for from inside it. None
+// of their words sends the person to install what came with the image, and a line says that the image has no 3D models.
 
 import type { ReadinessCheck } from '@molda/sdk'
 import { EngineError } from './client'
@@ -53,8 +58,13 @@ export interface ReadyDeps {
   version(): Promise<Record<string, unknown>>
   /** What the engine's `router status` prints. */
   router(): Promise<Record<string, unknown>>
-  /** Why the environment could not be made the last time it was tried. */
+  /** Why the environment could not be made, or the image got, the last time it was tried. */
   failed?: string
+  /**
+   * What the SDK's `containerChecks` answered: nothing where the engine runs on this computer, the runtime and the image
+   * where it runs in a container. Then `uv` and `environment` are not read.
+   */
+  container?: ReadinessCheck[]
 }
 
 const lastLine = (words: string): string => words.trim().split('\n').at(-1)!.trim()
@@ -67,6 +77,7 @@ function problemOf(status: Record<string, unknown>): string | undefined {
 }
 
 export async function checkReady(deps: ReadyDeps): Promise<ReadinessCheck[]> {
+  if (deps.container && deps.container.length > 0) return checkContained(deps, deps.container)
   const { found, version, bundled } = deps.uv
   // Which uv is in use is said when it is not the computer's own.
   const says = version && bundled ? `${version}, comes with MOLDA` : version
@@ -85,6 +96,37 @@ export async function checkReady(deps: ReadyDeps): Promise<ReadinessCheck[]> {
   }
   const environment: ReadinessCheck = { id: 'environment', label: 'Python environment', ok: true, found: `pino-kernel ${pong.value.kernel}` }
   return [uv, environment, currentCheck(deps), kicadCheck(versions), librariesCheck(versions), routerCheck(status)]
+}
+
+const IN_IMAGE = "It came with the engine's image: get the image again, or run the engine on this computer."
+/** The image holds no 3D models (`engine/Containerfile`), so this is said once the engine answers from inside it. */
+const MODELS: ReadinessCheck = { id: 'models', label: 'KiCad 3D models', ok: true, found: 'not in the image, so a board in 3D has no part bodies' }
+
+/** In a container: the SDK's checks first, then the engine asked from inside the image once they pass. */
+async function checkContained(deps: ReadyDeps, given: ReadinessCheck[]): Promise<ReadinessCheck[]> {
+  // Why the last press of the image's action failed says more than that the image is not here.
+  const container = given.map((check) => (check.id === 'image' && !check.ok && deps.failed !== undefined ? { ...check, fix: `The image could not be got: ${deps.failed}` } : check))
+  const failing = container.find((check) => check.id === 'image' && !check.ok) ?? container.find((check) => !check.ok)
+  if (failing) {
+    const later = { ok: false, waitsFor: failing.id }
+    const IMAGE = 'It is looked for once the image is here.'
+    return [
+      ...container,
+      { id: 'environment', label: 'Python environment', ...later, fix: 'It starts once the image is here.' },
+      { id: CURRENT_CHECK, label: "Python environment's version is not known yet", ...later, fix: 'It is looked at once the image is here.' },
+      { id: 'kicad', label: 'KiCad', ...later, fix: IMAGE },
+      { id: LIBRARIES_CHECK, label: 'KiCad libraries', ...later, fix: IMAGE },
+      { id: ROUTER_CHECK, label: 'Router, not looked for yet', ...later, fix: IMAGE }
+    ]
+  }
+  const [pong, versions, status] = await Promise.allSettled([deps.ping(), deps.version(), deps.router()])
+  // The image's check holds it to the lock already: once it passes, the environment is the lock's.
+  const current: ReadinessCheck = { id: CURRENT_CHECK, label: 'Python environment is up to date', ok: true }
+  if (pong.status === 'rejected') {
+    return [...container, { id: 'environment', label: 'Python environment', ok: false, fix: `pino's engine did not start in its image: ${said(pong.reason)}` }, current, ...waiting()]
+  }
+  const environment: ReadinessCheck = { id: 'environment', label: 'Python environment', ok: true, found: `pino-kernel ${pong.value.kernel}, in the image` }
+  return [...container, environment, current, kicadCheck(versions, true), librariesCheck(versions, true), MODELS, routerCheck(status, true)]
 }
 
 /** Whether the environment was made from the engine's lock as it is now. */
@@ -115,12 +157,14 @@ const waiting = (): ReadinessCheck[] => {
   ]
 }
 
-function kicadCheck(asked: PromiseSettledResult<Record<string, unknown>>): ReadinessCheck {
+function kicadCheck(asked: PromiseSettledResult<Record<string, unknown>>, inImage = false): ReadinessCheck {
   const check = { id: 'kicad', label: 'KiCad' }
   if (asked.status === 'rejected') return { ...check, ok: false, fix: `KiCad could not be looked for: ${said(asked.reason)}` }
   const { kicad_cli: cli, libraries, kicad_problem: problem } = asked.value
   if (typeof problem === 'string') return { ...check, ok: false, fix: problem }
-  if (typeof cli === 'string' && cli) return { ...check, ok: true, found: `${cli}, with its libraries` }
+  if (typeof cli === 'string' && cli) return { ...check, ok: true, found: `${cli}, with its libraries${inImage ? ', in the image' : ''}` }
+  // In the image KiCad is the image's: nothing the person installs mends it.
+  if (inImage) return { ...check, ok: false, fix: `KiCad was not found in the engine's image. ${IN_IMAGE}` }
   // The engine asks kicad-cli its version only once it has the libraries: with none, nothing is known of kicad-cli.
   const which = libraries ? 'Its libraries are there, and kicad-cli was not found or did not answer.' : 'Its symbol and footprint libraries were not found.'
   return { ...check, ok: false, fix: `${NO_KICAD} ${which}` }
@@ -130,7 +174,7 @@ function kicadCheck(asked: PromiseSettledResult<Record<string, unknown>>): Readi
 const SET_LIBRARIES = "Install KiCad 10's libraries or set PINO_KICAD_SYMBOL_DIR and PINO_KICAD_FOOTPRINT_DIR."
 
 /** Whether KiCad's symbol and footprint libraries were found, which pino's library needs. */
-function librariesCheck(asked: PromiseSettledResult<Record<string, unknown>>): ReadinessCheck {
+function librariesCheck(asked: PromiseSettledResult<Record<string, unknown>>, inImage = false): ReadinessCheck {
   const check = { id: LIBRARIES_CHECK, label: 'KiCad libraries' }
   if (asked.status === 'rejected') return { ...check, ok: false, fix: `KiCad's libraries could not be looked for: ${said(asked.reason)}` }
   const { libraries } = asked.value
@@ -138,21 +182,23 @@ function librariesCheck(asked: PromiseSettledResult<Record<string, unknown>>): R
     const symbols = (libraries as Record<string, unknown>).KICAD10_SYMBOL_DIR
     return { ...check, ok: true, ...(typeof symbols === 'string' ? { found: `symbols in ${symbols}` } : {}) }
   }
+  if (inImage) return { ...check, ok: false, fix: `KiCad's symbol and footprint libraries were not found in the engine's image. ${IN_IMAGE}` }
   return { ...check, ok: false, fix: `KiCad's symbol and footprint libraries were not found. ${SET_LIBRARIES}` }
 }
 
 /** What the person reads, and the agent when a tool that needs the router is refused. */
-function routerCheck(asked: PromiseSettledResult<Record<string, unknown>>): ReadinessCheck {
+function routerCheck(asked: PromiseSettledResult<Record<string, unknown>>, inImage = false): ReadinessCheck {
   const check = { id: ROUTER_CHECK }
-  const wrong = (label: string, fix: string): ReadinessCheck => ({ ...check, label, ok: false, fix, action: ROUTER_ACTION })
+  // In the image the router is the image's, which no install replaces: there is no button, and the words say so.
+  const wrong = (label: string, fix: string): ReadinessCheck => ({ ...check, label, ok: false, fix, ...(inImage ? {} : { action: ROUTER_ACTION }) })
   if (asked.status === 'rejected') return wrong('Router, could not be looked for', said(asked.reason))
   const { installed, version } = asked.value
   const problem = problemOf(asked.value)
-  /** The engine's words, with the button's name where they have none. */
-  const toDo = (why: string): string => (/install the router/i.test(why) ? why : `${why} ${PRESS_INSTALL}`)
+  /** The engine's words, with the button's name where they have none, or in the image what mends it there. */
+  const toDo = (why: string): string => (inImage ? `${why.replace(/ ?Press Install the router[^.]*\.?/i, '')} ${IN_IMAGE}` : /install the router/i.test(why) ? why : `${why} ${PRESS_INSTALL}`)
   if (installed !== true) return wrong('Router, not installed', toDo(problem ?? 'The router is not installed.'))
   if (problem !== undefined) return wrong('Router, does not work', toDo(problem))
-  return { ...check, label: 'Router', ok: true, found: `KiCadRoutingTools ${String(version)}` }
+  return { ...check, label: 'Router', ok: true, found: `KiCadRoutingTools ${String(version)}${inImage ? ', in the image' : ''}` }
 }
 
 /** One run of the engine's `router install`, whose lines `onLine` is told as they come. */

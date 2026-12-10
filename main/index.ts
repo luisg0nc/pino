@@ -3,7 +3,7 @@
 // of fab files, what the agent is told with each prompt, and what pino publishes.
 
 import { join } from 'node:path'
-import type { MainHost } from '@molda/sdk'
+import { containerChecks, type MainHost } from '@molda/sdk'
 import { EngineClient, type EngineSpec, runEngine } from './client'
 import { boardDiff } from './diff'
 import { fabExport } from './exports'
@@ -54,11 +54,19 @@ export function activate(host: MainHost): void {
       ? { command: [process.execPath, stand, ...args], env: { ELECTRON_RUN_AS_NODE: '1' } }
       : host.engine.python({ project: ENGINE, module: MODULE, args, sync: false })
   /**
-   * The engine that builds boards, started when one is first built. A build that is cancelled ends it, so nothing
-   * that must outlive a build is asked of it.
+   * Where the engines run now, asked each time: the person may change it while pino runs. In a container an engine is
+   * given the folders of the project open when it starts, which are every path pino hands it (the board's folder, the
+   * build's, the storage, the export set's, the cache and a preview's), so none needs `reads` or `writes`. MOLDA ends
+   * it when that project closes, and at a project's open one that sees no project.
+   */
+  const contained = (): boolean => host.engine.where?.() === 'container'
+  /**
+   * An engine that answers in order, started when first asked. A build that is cancelled ends the builder, so nothing
+   * that must outlive a build is asked of it. In a container one that has gone is started again only when next asked,
+   * so that it is given the project open then.
    */
   const serving = (): EngineClient => {
-    const client = new EngineClient({ engine: host.engine, spec: () => spec('serve'), cwd })
+    const client = new EngineClient({ engine: host.engine, spec: () => spec('serve'), cwd, restartAtOnce: () => !contained() })
     clients.add(client)
     return client
   }
@@ -144,15 +152,21 @@ export function activate(host: MainHost): void {
     }
   }
 
-  const deps = async (): Promise<ReadyDeps> => ({
+  const deps = async (): Promise<ReadyDeps> => {
+    const engine = {
+      ping,
+      version: async () => asked('version', '--cache', await host.cache.dir()),
+      router: async () => asked('router', 'status', '--cache', await host.cache.dir()),
+      failed
+    }
     // The stand-in needs no uv and no environment.
-    uv: stand ? { found: true, version: 'a stand-in' } : await host.engine.uv(),
-    environment: stand ? { made: true, current: true } : await host.engine.environment(),
-    ping,
-    version: async () => asked('version', '--cache', await host.cache.dir()),
-    router: async () => asked('router', 'status', '--cache', await host.cache.dir()),
-    failed
-  })
+    if (stand) return { ...engine, uv: { found: true, version: 'a stand-in' }, environment: { made: true, current: true } }
+    // In a container Docker or Podman and the image are asked about, and the action that makes the environment gets
+    // the image: `host.engine.sync` pulls it there.
+    const container = await containerChecks(host, { imageAction: MAKE })
+    if (container.length > 0) return { ...engine, container, uv: { found: false }, environment: { made: false, current: false } }
+    return { ...engine, uv: await host.engine.uv(), environment: await host.engine.environment() }
+  }
 
   host.readiness.register(async () => checkReady(await deps()), { optional: OPTIONAL })
 
@@ -167,8 +181,11 @@ export function activate(host: MainHost): void {
     }
   })
 
-  host.readiness.onAction(ROUTER, (say, signal) =>
-    kept(
+  host.readiness.onAction(ROUTER, async (say, signal) => {
+    // The image's router is the one pino runs there, and the check offers no button for it: one pressed before the
+    // person chose the container installs nothing into it.
+    if (contained()) throw new Error("The router came with the engine's image, so there is nothing to install. To install it on this computer, run the engine on this computer.")
+    return kept(
       installRouter(
         async (onLine, ends, timeoutMs) => {
           const command = spec('router', 'install', '--cache', await host.cache.dir(), '--events')
@@ -178,7 +195,7 @@ export function activate(host: MainHost): void {
         AbortSignal.any([signal, left])
       )
     )
-  )
+  })
 }
 
 export async function deactivate(): Promise<void> {

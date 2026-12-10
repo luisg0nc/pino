@@ -285,3 +285,92 @@ describe('the action Install the router', () => {
     await expect(installRouter(run, () => {}, new AbortController().signal)).rejects.toThrow('The install did not end in 15 minutes, and was stopped.')
   })
 })
+
+describe('checkReady in a container', () => {
+  // What the SDK's containerChecks answers, as a host 1.2 gives it.
+  const docker = { id: 'container', label: 'Docker is here', ok: true, found: '29.8.1' }
+  const image = { id: 'image', label: "The engine's image is here", ok: true, found: '1,672 MB' }
+  const notHere = {
+    id: 'image',
+    label: "The engine's image is not here yet",
+    ok: false,
+    fix: 'The image is not here yet: press Get the image.',
+    action: { id: MAKE, label: 'Get the image, about 600 MB' },
+    setup: true as const,
+    waitsFor: 'container'
+  }
+  const contained = (over: Partial<ReadyDeps> = {}): ReadyDeps =>
+    deps({ uv: { found: false }, environment: notMade, container: [docker, image], version: async () => ({ kicad_cli: '10.0.8', libraries: { KICAD10_SYMBOL_DIR: '/usr/share/kicad/symbols' } }), ...over })
+  const models = { id: 'models', label: 'KiCad 3D models', ok: true, found: 'not in the image, so a board in 3D has no part bodies' }
+
+  it('asks nothing of uv or of an environment of its own, and finds the engine, KiCad, its libraries and the router in the image', async () => {
+    expect(await checkReady(contained())).toStrictEqual([
+      docker,
+      image,
+      { id: 'environment', label: 'Python environment', ok: true, found: 'pino-kernel 0.3.0, in the image' },
+      { id: 'environment-current', label: 'Python environment is up to date', ok: true },
+      { id: 'kicad', label: 'KiCad', ok: true, found: '10.0.8, with its libraries, in the image' },
+      { id: 'libraries', label: 'KiCad libraries', ok: true, found: 'symbols in /usr/share/kicad/symbols' },
+      models,
+      { id: 'router', label: 'Router', ok: true, found: 'KiCadRoutingTools 0.17.7, in the image' }
+    ])
+  })
+
+  it('with no image yet, runs nothing and has the rest wait for it', async () => {
+    const [ping, version, router] = [vi.fn(), vi.fn(), vi.fn()]
+    const later = { ok: false, waitsFor: 'image' }
+    const IMAGE = 'It is looked for once the image is here.'
+    expect(await checkReady(contained({ container: [docker, notHere], ping, version, router }))).toStrictEqual([
+      docker,
+      notHere,
+      { id: 'environment', label: 'Python environment', ...later, fix: 'It starts once the image is here.' },
+      { id: 'environment-current', label: "Python environment's version is not known yet", ...later, fix: 'It is looked at once the image is here.' },
+      { id: 'kicad', label: 'KiCad', ...later, fix: IMAGE },
+      { id: 'libraries', label: 'KiCad libraries', ...later, fix: IMAGE },
+      { id: 'router', label: 'Router, not looked for yet', ...later, fix: IMAGE }
+    ])
+    for (const run of [ping, version, router]) expect(run).not.toHaveBeenCalled()
+  })
+
+  it('with no runtime that answers, waits for it', async () => {
+    const down = { id: 'container', label: 'Docker does not answer', ok: false, fix: 'Docker does not answer.' }
+    const checks = await checkReady(contained({ container: [down, { ...notHere, setup: undefined }] }))
+    expect(byId(checks, 'environment')).toMatchObject({ ok: false, waitsFor: 'image' })
+    expect(byId(await checkReady(contained({ container: [down] })), 'environment')).toMatchObject({ ok: false, waitsFor: 'container' })
+  })
+
+  it('says why the image could not be got the last time', async () => {
+    expect(byId(await checkReady(contained({ container: [docker, notHere], failed: 'manifest unknown' })), 'image')).toStrictEqual({
+      ...notHere,
+      fix: 'The image could not be got: manifest unknown'
+    })
+  })
+
+  it('says an engine that does not start in the image in its own words, with nothing to make', async () => {
+    const checks = await checkReady(contained({ ping: async () => Promise.reject(new Error('exec /opt/venv/bin/python: no such file')) }))
+    expect(byId(checks, 'environment')).toStrictEqual({
+      id: 'environment',
+      label: 'Python environment',
+      ok: false,
+      fix: "pino's engine did not start in its image: exec /opt/venv/bin/python: no such file"
+    })
+    expect(byId(checks, 'kicad')).toMatchObject({ ok: false, waitsFor: 'environment' })
+  })
+
+  it('sends no one to install KiCad, its libraries or the router: they came with the image', async () => {
+    const AGAIN = "It came with the engine's image: get the image again, or run the engine on this computer."
+    const none = contained({ version: async () => ({ kicad_cli: null, libraries: null }) })
+    const checks = await checkReady(none)
+    expect(byId(checks, 'kicad')).toStrictEqual({ id: 'kicad', label: 'KiCad', ok: false, fix: `KiCad was not found in the engine's image. ${AGAIN}` })
+    expect(byId(checks, 'libraries')).toStrictEqual({ id: 'libraries', label: 'KiCad libraries', ok: false, fix: `KiCad's symbol and footprint libraries were not found in the engine's image. ${AGAIN}` })
+    const broken = await checkReady(contained({ router: async () => ({ installed: true, version: '0.17.7', problems: [{ message: 'KiCadRoutingTools at /opt/krt/src does not start: no numpy.' }] }) }))
+    expect(byId(broken, 'router')).toStrictEqual({ id: 'router', label: 'Router, does not work', ok: false, fix: `KiCadRoutingTools at /opt/krt/src does not start: no numpy. ${AGAIN}` })
+    for (const one of [...checks, ...broken]) expect(JSON.stringify(one)).not.toMatch(/[Ii]nstall/)
+  })
+
+  it('has every optional check in each answer', async () => {
+    for (const answer of [await checkReady(contained()), await checkReady(contained({ container: [docker, notHere] }))]) {
+      for (const id of OPTIONAL) expect(answer.map((one) => one.id)).toContain(id)
+    }
+  })
+})
