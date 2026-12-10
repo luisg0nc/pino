@@ -26,8 +26,8 @@
   "agents": "agents",
   "container": {
     "image": "ghcr.io/luisg0nc/pino-engine",
-    "digests": { "linux/amd64": "sha256:0000000000000000000000000000000000000000000000000000000000000000" },
+    "digests": { "linux/amd64": "sha256:8d57b79ad6ed5f8f98e68c72a4fb82caa7e85a38f012660f5eaa637fd297c9b9" },
     "network": true,
-    "megabytes": 580
+    "megabytes": 566
   }
 }

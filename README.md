@@ -86,7 +86,7 @@ corrections pino applies haven't been checked there yet.
 
 On Linux with an x86-64 processor, MOLDA 1.2 or later can run pino's engine in a container instead, with Docker or
 Podman. Then you install neither KiCad nor uv, and nothing for the router. In the Toolkits room, choose "In a container"
-under pino and press "Get the image". The image is about 580 MB to download and takes about 2.2 GB on disk.
+under pino and press "Get the image". The image is about 566 MB to download and takes about 2.2 GB on disk.
 
 It holds KiCad 10.0.8's `kicad-cli` with its symbol and footprint libraries and the 3D models of common parts, from
 KiCad's own packages for Ubuntu 24.04,
