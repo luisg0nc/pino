@@ -61,7 +61,7 @@ optional, and only for Linux on x86-64: there is no image for ARM, since the rou
 Linux on ARM.
 
 1. In the Toolkits room, under pino, choose "In a container". The line under it names Docker or Podman and the size.
-2. Press "Get the image, about 580 MB". The image takes about 2.2 GB on disk.
+2. Press "Get the image, about 566 MB". The image takes about 2.2 GB on disk.
 3. When the checks read "Ready", build as usual.
 
 The image holds KiCad 10.0.8's `kicad-cli` with its symbol and footprint libraries, from KiCad's packages for Ubuntu
