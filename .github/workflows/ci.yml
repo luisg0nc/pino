@@ -35,15 +35,19 @@ jobs:
 
   # The engine needs only the standard library, and pytest for its tests. They run with fakes for kicad-cli and the
   # router. Those marked for the real KiCad or router are left out, since neither is installed. uv's cache is kept for
-  # as long as the lock is the same.
+  # as long as the lock is the same. Then the engine's image is built, and not pushed, when what it is made from has
+  # changed.
   engine:
     name: Engine
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     env:
       UV_CACHE_DIR: ${{ github.workspace }}/.uv-cache
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The pull request's merge and the base branch's last commit, its first parent.
+          fetch-depth: 2
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: false
@@ -55,3 +59,28 @@ jobs:
         working-directory: engine
       - run: uv run --no-sync pytest -q -m "not kicad_cli and not kicad_libs and not krt and not network"
         working-directory: engine
+      # On a pull request only when the Containerfile, what it copies, the lock or the router's pins differ from the base
+      # branch; by hand always. The image is asked what it finds as a user with no name and no network, as MOLDA runs it
+      # but for the network. It is pushed only by image.yml, run by hand.
+      - name: The engine's image, built and not pushed
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && git diff --quiet HEAD^1 HEAD -- engine/Containerfile engine/image engine/pyproject.toml engine/uv.lock engine/src/pino_kernel/routing/krt.py engine/src/pino_kernel/routing/krt-requirements.txt; then
+            echo "What the image is made from is as on the base branch: it is not built."
+            exit 0
+          fi
+          docker build -f engine/Containerfile --build-arg LOCK_SHA256="$(sha256sum engine/uv.lock | cut -d' ' -f1)" -t pino-engine:ci .
+          docker image inspect pino-engine:ci --format 'Built: {{.Size}} bytes, lock {{index .Config.Labels "me.luisg.molda.lock"}}'
+          cache="$RUNNER_TEMP/pino-cache"
+          # Made by the runner's user, and written by the image's, which is another.
+          mkdir -p "$cache" && chmod 777 "$cache"
+          ask() {
+            docker run --rm --user 4321:4321 --network none -v "$PWD:$PWD:ro" -v "$cache:$cache:rw" -e HOME="$cache/_home" \
+              -e PYTHONPATH="$PWD/engine/src" -e PYTHONDONTWRITEBYTECODE=1 -w "$PWD/engine" pino-engine:ci \
+              /opt/venv/bin/python -m pino_kernel.cli "$@" --cache "$cache"
+          }
+          version="$(ask version)"
+          echo "$version"
+          router="$(ask router status)"
+          echo "$router"
+          echo "$version" | grep -q '"kicad_cli": *"10\.' && echo "$version" | grep -q '"KICAD10_FOOTPRINT_DIR"' \
+            && echo "$router" | grep -q '"installed": *true' && echo "$router" | grep -q '"problems": *\[\]'

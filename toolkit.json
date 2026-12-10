@@ -1,9 +1,9 @@
 {
   "id": "pino",
   "name": "pino",
-  "version": "1.1.0",
-  "sdk": "^1.0.0",
-  "description": "Circuit boards, written in Python and built with KiCad on this computer",
+  "version": "1.2.0",
+  "sdk": "^1.2.0",
+  "description": "Circuit boards, written in Python and built with KiCad",
   "icon": {
     "light": "icons/pino.svg",
     "small": { "light": "icons/pino-16.svg" }
@@ -23,5 +23,11 @@
     { "id": "routing", "kind": "board", "name": "Routing" }
   ],
   "skill": "skill",
-  "agents": "agents"
+  "agents": "agents",
+  "container": {
+    "image": "ghcr.io/luisg0nc/pino-engine",
+    "digests": { "linux/amd64": "sha256:0000000000000000000000000000000000000000000000000000000000000000" },
+    "network": true,
+    "megabytes": 580
+  }
 }

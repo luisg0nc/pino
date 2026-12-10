@@ -41,7 +41,8 @@ const named = (list: Array<{ kind: string; id: string }>) => list.map(({ kind, i
 
 test('the manifest names the UI module, the two views of a board and the panels, and is whole', () => {
   const read = parseManifest(manifest)
-  expect(read).toMatchObject({ ok: true, manifest: { ui: 'dist/ui.js', sdk: '^1.0.0' } })
+  expect(read).toMatchObject({ ok: true, manifest: { ui: 'dist/ui.js', sdk: '^1.2.0' } })
+  if (read.ok) expect(read.warnings ?? []).toEqual([])
   expect(manifest.views).toEqual([
     { id: 'schematic', kind: 'board', name: 'Schematic' },
     { id: 'board', kind: 'board', name: 'Board' }

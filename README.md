@@ -82,6 +82,30 @@ corrections pino applies haven't been checked there yet.
   press "Install the router", on Linux and on a Mac alike, and that needs git. You can do everything else without it.
 - A network connection for looking up JLC parts.
 
+#### Or in a container
+
+On Linux with an x86-64 processor, MOLDA 1.2 or later can run pino's engine in a container instead, with Docker or
+Podman. Then you install neither KiCad nor uv, and nothing for the router. In the Toolkits room, choose "In a container"
+under pino and press "Get the image". The image is about 580 MB to download and takes about 2.2 GB on disk.
+
+It holds KiCad 10.0.8's `kicad-cli` with its symbol and footprint libraries and the 3D models of common parts, from
+KiCad's own packages for Ubuntu 24.04,
+the router pino pins (KiCadRoutingTools 0.17.7 with its Python packages and prebuilt core), and the engine's Python
+environment. It holds none of pino's code: MOLDA runs the engine from the toolkit's folder, as it does on your computer.
+In the container the engine runs as you and sees the project, the toolkit and its own folders.
+
+All of KiCad's 3D models take over 3 GB, so the image has only 13 common families of them, which
+[engine/image/3d-models.txt](engine/image/3d-models.txt) lists: SMD passives and LEDs, fuses, common IC packages, pin
+headers, USB connectors, buttons and crystals. In the container a part of another family has no body in a board's 3D
+view, and pino's "KiCad 3D models" line in the Toolkits room says so.
+
+The container has the network, for the parts lookup. MOLDA gives it the whole network: the engine only calls
+jlcsearch.tscircuit.com, but the container could reach any address.
+
+The container is optional. There is no image for ARM computers, a Mac among them, since the router's prebuilt core has
+no build for Linux on ARM. [engine/image/SOURCES](engine/image/SOURCES) says where the source of each program in the
+image is, and `/licenses` in the image holds their licences.
+
 #### KiCad on a Mac
 
 With [Homebrew](https://brew.sh) installed, run this in a terminal:
@@ -159,7 +183,7 @@ pnpm test          # the unit tests, against a stand-in engine
 pnpm run pack      # builds dist/ and writes pino-<version>.tgz
 ```
 
-`pnpm install` takes `@molda/sdk` from the `sdk-v1.0.0` release of [MOLDA](https://github.com/luisg0nc/molda), at the
+`pnpm install` takes `@molda/sdk` from the `sdk-v1.2.0` release of [MOLDA](https://github.com/luisg0nc/molda), at the
 address `package.json` names. The `@molda` name on npm belongs to someone else, so never install `@molda/sdk` from
 the npm registry.
 
@@ -190,6 +214,23 @@ uv sync --frozen --project engine
 bash test/real-route.sh <an empty folder outside the checkout>
 ```
 
+The engine's image is made from `engine/Containerfile`. Build it from the repository's root:
+
+```sh
+docker build -f engine/Containerfile --build-arg LOCK_SHA256="$(sha256sum engine/uv.lock | cut -d' ' -f1)" -t pino-engine .
+```
+
+The same check of the reference board runs in it, each engine process in a container as MOLDA runs one, with no KiCad
+and no environment on your computer:
+
+```sh
+node test/real-build.mjs --image pino-engine
+```
+
+CI builds the image, and pushes nothing, when the Containerfile, the lock or the router's pins change. Only the "Engine
+image" workflow, which is run by hand for a release, pushes it. It prints the digest and the size that `container` in
+`toolkit.json` takes. A new KiCad, router or lock needs a new image; a change to the engine's own code does not.
+
 To try a change in MOLDA, pack it and add the archive as a file. Give it a higher version in `toolkit.json` than the
 one MOLDA has, or MOLDA won't switch to it. [Writing a toolkit](https://github.com/luisg0nc/molda/blob/main/docs/toolkits.md)
 is the guide to the contract between a toolkit and MOLDA.
@@ -197,4 +238,6 @@ is the guide to the contract between a toolkit and MOLDA.
 ## Licence
 
 Apache-2.0. See [LICENSE](LICENSE). The engine has code ported from other projects, and their notices are in
-[engine/NOTICE](engine/NOTICE).
+[engine/NOTICE](engine/NOTICE). The engine's image carries KiCad (GPL-3.0), KiCad's libraries and some of its 3D
+models (CC-BY-SA-4.0 with KiCad's exception) and the router (MIT), each as it was built by its makers, with their
+licences and where their source is.

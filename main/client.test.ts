@@ -292,6 +292,20 @@ describe('the engine client: an engine that goes', () => {
     expect(started).toHaveLength(2)
   })
 
+  // In a container an engine sees the project that was open when it started, and MOLDA ends it at that project's close:
+  // one started at once then would see none.
+  it('where it is not to be started again at once, starts one only for what is asked next', async () => {
+    const { client, started } = make({}, { restartAtOnce: () => false })
+    await client.ping()
+    const proc = client.running!
+    await proc.dispose()
+    await until(() => client.running === null)
+    await new Promise((done) => setTimeout(done, 300))
+    expect(started).toHaveLength(1)
+    await expect(client.ping()).resolves.toMatchObject({ serve: 4 })
+    expect(started).toHaveLength(2)
+  })
+
   it('after a second stop within 30 s fails what waited, and starts one again only for what is asked next', async () => {
     const { client, started } = make({ FAKE_PINO_DIE: 'build' })
     const three = [1, 2, 3].map(() => refusal(client.request('build', folders())))

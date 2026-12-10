@@ -65,6 +65,12 @@ export interface ClientOptions {
   cwd: string
   requestTimeoutMs?: number
   restartWindowMs?: number
+  /**
+   * Whether an engine that stopped by itself is started again at once, asked at each stop; yes without it. No in a
+   * container, whose engine sees the project that was open when it started and is ended at that project's close: the
+   * next request starts one, with the project open then.
+   */
+  restartAtOnce?: () => boolean
   cancelRetryMs?: number
   cancelGraceMs?: number
 }
@@ -140,8 +146,9 @@ interface Call {
  *   at once, and a cancelled job answers what the engine says it ended as.
  * - The engine cannot stop an ordered request it is on. One that times out, or whose signal aborts, **ends the
  *   engine**, and the jobs on it fail: keep the jobs that must outlive a cancelled build on a client of their own.
- * - An engine that stops by itself fails what it was asked, and one more is started at once. After a second stop
- *   within 30 s what waits fails too, and only a new request starts another.
+ * - An engine that stops by itself fails what it was asked, and one more is started at once (unless `restartAtOnce`
+ *   says no: then what waits, or the next request, starts it). After a second stop within 30 s what waits fails too,
+ *   and only a new request starts another.
  */
 export class EngineClient {
   private proc: Engine | null = null
@@ -348,7 +355,7 @@ export class EngineClient {
     const again = this.lastExitAt !== null && now - this.lastExitAt < (this.opts.restartWindowMs ?? RESTART_WINDOW_MS)
     this.lastExitAt = now
     if (again) failed.push(...this.queue.splice(0))
-    else this.start()
+    else if (this.opts.restartAtOnce?.() ?? true) this.start()
     for (const call of failed) this.end(call).reject(error)
     this.pump()
   }
