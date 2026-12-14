@@ -346,6 +346,11 @@ describe('checkReady in a container', () => {
     })
   })
 
+  it('keeps its own reason for an image MOLDA could not ask about, whatever pull failed before', async () => {
+    const couldNotAsk = { id: 'image', label: "MOLDA could not ask about the engine's image", ok: false, fix: 'MOLDA could not ask Docker about the image: permission denied' }
+    expect(byId(await checkReady(contained({ container: [docker, couldNotAsk], failed: 'manifest unknown' })), 'image')).toStrictEqual(couldNotAsk)
+  })
+
   it('says an engine that does not start in the image in its own words, with nothing to make', async () => {
     const checks = await checkReady(contained({ ping: async () => Promise.reject(new Error('exec /opt/venv/bin/python: no such file')) }))
     expect(byId(checks, 'environment')).toStrictEqual({

@@ -104,8 +104,9 @@ const MODELS: ReadinessCheck = { id: 'models', label: 'KiCad 3D models', ok: tru
 
 /** In a container: the SDK's checks first, then the engine asked from inside the image once they pass. */
 async function checkContained(deps: ReadyDeps, given: ReadinessCheck[]): Promise<ReadinessCheck[]> {
-  // Why the last press of the image's action failed says more than that the image is not here.
-  const container = given.map((check) => (check.id === 'image' && !check.ok && deps.failed !== undefined ? { ...check, fix: `The image could not be got: ${deps.failed}` } : check))
+  // Why the last press of the image's action failed says more than that the image is not here. With no button, MOLDA
+  // could not ask about the image, and its own reason is the one that holds.
+  const container = given.map((check) => (check.id === 'image' && !check.ok && check.action && deps.failed !== undefined ? { ...check, fix: `The image could not be got: ${deps.failed}` } : check))
   const failing = container.find((check) => check.id === 'image' && !check.ok) ?? container.find((check) => !check.ok)
   if (failing) {
     const later = { ok: false, waitsFor: failing.id }

@@ -76,8 +76,9 @@ export const lasts = (rest: string): boolean => rest === BOARD || DESIGNATOR.tes
 /** A pin as circuit.json names it: the part's designator and the pin's number. */
 type PinOfNet = [string, string]
 
-interface CircuitPart {
+export interface CircuitPart {
   ref: string
+  symbol?: string
   value?: string
   footprint?: string
   description?: string

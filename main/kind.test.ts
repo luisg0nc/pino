@@ -411,6 +411,24 @@ describe('describe', () => {
   })
 })
 
+describe('needs', () => {
+  async function asked(board: string) {
+    const set = setUp()
+    const { item, out } = await set.build(board)
+    return set.kind.needs!(item, { project: { id: 'p', dir: root, name: 'lamp' }, build: { number: 1, out }, signal: new AbortController().signal })
+  }
+
+  it('says what a build needs: the board to order, and the components to buy', async () => {
+    const lines = await asked('')
+    expect(lines[0]).toMatchObject({ group: 'order', name: 'Circuit board ctl' })
+    expect(lines.find((line) => line.ref === 'ctl/U2')).toMatchObject({ group: 'buy', count: 1, same: 'lcsc:C51118' })
+  })
+
+  it('says a board.py with no board in it yet needs nothing', async () => {
+    expect(await asked('from pino import Board\n\nb = Board("ctl", layers=2)\n')).toEqual([])
+  })
+})
+
 describe('lasting', () => {
   const { kind } = setUp()
   it.each(['board', 'U1', 'SW1', 'J_A3', 'U1.3', 'J1.A4', 'J1.SH', 'net:VBUS', 'net:USB_D+', 'net:+3V3', 'net:unconnected-(U1-Pad3)'])('keeps %s', (rest) => {
