@@ -50,6 +50,14 @@ function marked(text: string, ref: string, words: string): string {
   return `${text.slice(0, end)} ${words}${text.slice(end)}`
 }
 
+/** The board file with a child `(<name> yes)` added to the footprint of this designator, as KiCad 10 writes some flags. */
+function flagged(text: string, ref: string, name: string): string {
+  const at = text.indexOf(`(property "Reference" "${ref}"`)
+  const start = text.lastIndexOf('\n\t(footprint ', at)
+  const attr = text.indexOf('\n\t\t(attr ', start)
+  return `${text.slice(0, attr)}\n\t\t(${name} yes)${text.slice(attr)}`
+}
+
 const needs = (out: string, item = 'ctl'): Promise<Need[]> => boardNeeds(item, out, new AbortController().signal)
 const bought = async (out: string): Promise<Need[]> => (await needs(out)).filter((need) => need.group === 'buy')
 const lineOf = (lines: Need[], designator: string): Need | undefined => lines.find((line) => line.words?.split(', ').includes(designator))
@@ -109,6 +117,18 @@ describe('what is bought', () => {
     expect(lineOf(lines, 'D2')).toBeUndefined()
     expect(lineOf(lines, 'R1')).toBeUndefined()
     expect(lineOf(lines, 'R2')).toMatchObject({ count: 1, words: 'R2', ref: 'ctl/R2' })
+  })
+
+  it('leaves out a part whose footprint says exclude_from_bom as a child of its own, with a yes', async () => {
+    const out = buildWith({ board: (text) => flagged(text, 'D2', 'exclude_from_bom') })
+    const lines = await bought(out)
+    expect(lineOf(lines, 'D2')).toBeUndefined()
+    expect(lineOf(lines, 'R2')).toMatchObject({ count: 2, words: 'R1, R2' })
+  })
+
+  it('buys a component the circuit calls H1, though an unnamed mounting hole of the board has that reference', async () => {
+    const out = buildWith({ circuit: (circuit) => void (part(circuit, 'R2').ref = 'H1') })
+    expect(lineOf(await bought(out), 'H1')).toMatchObject({ count: 2, words: 'H1, R1' })
   })
 
   it('takes a part that is soldered by hand, which is bought all the same', async () => {

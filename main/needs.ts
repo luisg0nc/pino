@@ -42,7 +42,10 @@ function readBoardFile(text: string): BoardFile {
   if (!Number.isFinite(thickness)) throw new Error(UNREAD)
   const outOfBom = new Set<string>()
   for (const footprint of kids(root, 'footprint')) {
-    if (!kid(footprint, 'attr')?.includes('exclude_from_bom')) continue
+    const attr = kid(footprint, 'attr') ?? []
+    // A mounting hole is no component of the circuit: the engine names an unnamed one H1, as a component may be.
+    if (attr.includes('board_only')) continue
+    if (!attr.includes('exclude_from_bom') && kid(footprint, 'exclude_from_bom')?.[1] !== 'yes') continue
     const ref = kids(footprint, 'property').find((property) => property[1] === 'Reference')?.[2]
     if (typeof ref === 'string') outOfBom.add(ref)
   }
