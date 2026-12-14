@@ -61,6 +61,7 @@ within JLCPCB's limits.
   [KiCadRoutingTools](https://github.com/drandyhaas/KiCadRoutingTools). It may not finish a dense board, and the agent
   then finishes the rest. It routes a USB pair as a pair but checks no impedance.
 - **JLC parts.** It can look up and search JLC parts, with stock and price, which uses the network.
+- **A list of what to get.** It tells MOLDA the board to order and the components to buy, each once with its count.
 - **Files for ordering.** It exports what a board maker asks for. For JLCPCB that is the Gerbers and drill files, the
   BOM, the placement file and a README that says what to upload.
 
@@ -71,8 +72,8 @@ corrections pino applies haven't been checked there yet.
 
 ### Requirements
 
-- MOLDA, on x86-64 Linux or an Apple silicon Mac, with [Claude Code](https://code.claude.com/docs) installed and
-  signed in. An Intel Mac cannot run it.
+- MOLDA 1.4 or later, on x86-64 Linux or an Apple silicon Mac, with [Claude Code](https://code.claude.com/docs)
+  installed and signed in. An Intel Mac cannot run it.
 - [KiCad 10](https://www.kicad.org/), with `kicad-cli` and its symbol and footprint libraries. Install it yourself. The
   3D model library is optional. For a Mac, see [KiCad on a Mac](#kicad-on-a-mac).
 - [uv](https://docs.astral.sh/uv/), which makes the Python environment for pino's engine. The MOLDA package comes with
@@ -84,9 +85,9 @@ corrections pino applies haven't been checked there yet.
 
 #### Or in a container
 
-On Linux with an x86-64 processor, MOLDA 1.2 or later can run pino's engine in a container instead, with Docker or
-Podman. Then you install neither KiCad nor uv, and nothing for the router. In the Toolkits room, choose "In a container"
-under pino and press "Get the image". The image is about 566 MB to download and takes about 2.2 GB on disk.
+On Linux with an x86-64 processor, MOLDA can run pino's engine in a container instead, with Docker or Podman. Then
+you install neither KiCad nor uv, and nothing for the router. In the Toolkits room, choose "In a container" under pino
+and press "Get the image". The image is about 566 MB to download and takes about 2.2 GB on disk.
 
 It holds KiCad 10.0.8's `kicad-cli` with its symbol and footprint libraries and the 3D models of common parts, from
 KiCad's own packages for Ubuntu 24.04,
@@ -183,7 +184,7 @@ pnpm test          # the unit tests, against a stand-in engine
 pnpm run pack      # builds dist/ and writes pino-<version>.tgz
 ```
 
-`pnpm install` takes `@molda/sdk` from the `sdk-v1.2.0` release of [MOLDA](https://github.com/luisg0nc/molda), at the
+`pnpm install` takes `@molda/sdk` from the `sdk-v1.4.0` release of [MOLDA](https://github.com/luisg0nc/molda), at the
 address `package.json` names. The `@molda` name on npm belongs to someone else, so never install `@molda/sdk` from
 the npm registry.
 
