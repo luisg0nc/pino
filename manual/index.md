@@ -12,8 +12,8 @@ folder named by its id with `board.py` in it.
 
 ## What it needs
 
-- MOLDA on x86-64 Linux or an Apple silicon Mac. An Intel Mac cannot run it. On a Mac, MOLDA is a preview: "built and
-  smoke-tested by CI; a chat with Claude was not tried on a Mac".
+- MOLDA 1.4 or later, on x86-64 Linux or an Apple silicon Mac. An Intel Mac cannot run it. On a Mac, MOLDA is a
+  preview: "built and smoke-tested by CI; a chat with Claude was not tried on a Mac".
 - uv, which runs pino's engine. The MOLDA package comes with it. If you run MOLDA from source, install it from
   [docs.astral.sh/uv](https://docs.astral.sh/uv/).
 - Python 3.12 or later for the engine. uv fetches one if your computer has none, so the first setup may need the
@@ -23,8 +23,8 @@ folder named by its id with `board.py` in it.
 - The router, only for routing. You install it from MOLDA (below), on Linux and on a Mac alike, and that needs git.
 - A network connection for part lookups.
 
-On Linux with an x86-64 processor, and MOLDA 1.2 or later, you can instead have MOLDA run pino's engine in a container,
-with Docker or Podman. Then you install neither KiCad nor uv, nor the router: see "Running the engine in a container".
+On Linux with an x86-64 processor, you can instead have MOLDA run pino's engine in a container, with Docker or Podman.
+Then you install neither KiCad nor uv, nor the router: see "Running the engine in a container".
 
 On a Mac, install KiCad with [Homebrew](https://brew.sh):
 
@@ -157,6 +157,20 @@ parts that have a 3D model, not pads or tracks.
 | Checks | The build's findings as errors, warnings and notes. Click one to go to its place. |
 | Net | For the selected net, its parts and pins, and whether the checks found it connected as `board.py` says. |
 | Routing | How the route stands: progress while one runs, open nets and rule errors after one, or why the copper is stale, and the board's size and counts. |
+
+## What a board needs
+
+MOLDA can ask an item what it takes to make it, so that a toolkit that gathers a project's needs, such as a build
+booklet, can list them. pino answers from a good build of the board:
+
+- The bare board, to order: "Circuit board led", with its layers, size and thickness. No supplier is named.
+- One line to buy for each distinct component, with how many the board takes, its value and package, and its
+  designators, such as `R1, R2`. Where `board.py` names an LCSC number, parts with that number are one line, with a
+  link to the part at LCSC. Without one, parts with the same symbol, value and footprint are one line.
+
+A part you solder yourself (`hand_fit=True`) is on the list, since you still have to buy it. A part with `dnp=True` is
+left off, and so is one whose footprint KiCad keeps out of the BOM, as its test point pads, mounting holes, fiducials,
+solder jumpers and net ties are. The list has no prices or stock.
 
 ## What Claude gets
 
