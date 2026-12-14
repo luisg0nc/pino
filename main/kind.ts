@@ -8,6 +8,7 @@ import { dirname, join, resolve } from 'node:path'
 import type { BuildAnswer, BuildContext, BuildProblem, ItemInfo, KindDef, ProjectRef } from '@molda/sdk'
 import { BUILD_TIMEOUT_MS, type EngineClient, EngineError } from './client'
 import { boardFeatures } from './features'
+import { boardNeeds } from './needs'
 import { BOARD, describeRest, DESIGNATOR, itemRef, lasts, netRef, readCircuit } from './refs'
 import { boardScene } from './scene'
 import { ItemWork } from './work'
@@ -207,6 +208,7 @@ export function boardKind(deps: BoardDeps): KindDef {
     },
     lasting: lasts,
     features: (ref, item, { build: handed }) => boardFeatures(item.id, ref, handed.out),
+    needs: (item, { build: handed, signal }) => boardNeeds(item.id, handed.out, signal),
     ...(deps.diff ? { diff: deps.diff } : {})
   }
 }
