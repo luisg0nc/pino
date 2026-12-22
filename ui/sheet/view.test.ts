@@ -24,6 +24,8 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(W)
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(H)
   vi.stubGlobal('ResizeObserver', class { observe(): void {} disconnect(): void {} })
+  // jsdom refuses to capture a pointer it never saw pressed, and the events here are made by hand.
+  Element.prototype.setPointerCapture = () => {}
   // A frame comes at once, unless a test holds the frames back.
   vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => (fn(0), 0))
   vi.stubGlobal('cancelAnimationFrame', () => {})
